@@ -12,4 +12,5 @@ Option B — Android Studio
 Open this folder in Android Studio → Build → Build APK(s).
 APK appears in app/build/outputs/apk/debug/.
 
-To update lessons, edit app/src/main/assets/index.html.
+To update lessons, quizzes or the glossary, edit app/src/main/assets/content.js.
+The app itself lives in app/src/main/assets/index.html.

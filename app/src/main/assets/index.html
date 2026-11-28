@@ -4,346 +4,641 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Full Stack Quest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: friendly game-like coach, encouraging, clear
-   IDEA: a quest map — five career milestones you travel, earning badges
-   PICTURE: the journey track with five level stations and your marker on it
-   COLOUR and TYPE: white/ink ground, each level owns one colour; Outfit + JetBrains Mono
-   LAYOUT: header with level + progress ring, journey track, then level/lesson/quiz views */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121117);--card:light-dark(#f5f4f8,#1d1c24);--ink:light-dark(#17161c,#f1f0f5);--mute:light-dark(#5d5b66,#a9a6b4);--line:light-dark(#e4e2ea,#2e2c38);--code:light-dark(#1b1a22,#0b0a0f);--ok:#2f9e44;--bad:#e03131;--c:#1971c2}
+/* VOICE: friendly, game-like coach — encouraging, clear, never childish
+   IDEA: a quest — five career stations, each with lessons, a code lab, a project and a badge
+   PICTURE: the journey track with your marker; inside lessons, a live code editor is the hero
+   COLOUR and TYPE: white/ink ground, each level owns one colour; system UI font + monospace (works offline)
+   LAYOUT: sticky top bar with streak/XP, single column views, bottom tab bar for thumb navigation */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121117);--card:light-dark(#f4f3f8,#1d1c24);--card2:light-dark(#ebe9f2,#26252f);--ink:light-dark(#17161c,#f1f0f5);--mute:light-dark(#5d5b66,#a9a6b4);--line:light-dark(#e2e0e8,#302e3a);--code:#15141b;--ok:#2f9e44;--bad:#e03131;--gold:#f59f00;--c:#1971c2;--lc:var(--c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
-header{padding:22px 0 8px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.brand{flex:1 1 260px}
-.brand h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
-.brand p{margin:6px 0 0;color:var(--mute)}
-.stat{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:12px 16px}
-.ring{width:74px;height:74px;flex:none}
-.ring circle{fill:none;stroke-width:9}
-.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--c);stroke-linecap:round;transition:stroke-dashoffset 1s ease,stroke .4s}
-.ring text{font:800 17px Outfit;fill:var(--ink)}
-.stat b{display:block;font-size:19px}.stat small{color:var(--mute);font-size:14px}
-.xp{display:inline-block;background:#ffd43b;color:#3d2c00;border-radius:99px;padding:1px 10px;font-weight:700;font-size:14px;margin-top:4px}
-/* journey */
-.track{position:relative;margin:18px 0 8px;padding:6px 0 4px}
-.rail{position:absolute;left:10%;right:10%;top:44px;height:8px;border-radius:9px;background:var(--line)}
-.rail i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2f9e44,#1971c2,#e8590c,#c2255c,#5f3dc4);width:0;transition:width 1.2s ease}
-.stations{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.st{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px;border-radius:16px;min-height:44px}
-.st .dot{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:var(--bg);border:5px solid var(--lc);box-shadow:0 6px 0 color-mix(in srgb,var(--lc) 35%,transparent);transition:transform .25s}
-.st:hover .dot,.st:focus-visible .dot{transform:translateY(-4px) scale(1.05)}
-.st.here .dot{animation:bob 1.8s ease-in-out infinite;background:var(--lc)}
-.st.done .dot::after{content:"✅";position:absolute;font-size:20px;transform:translate(26px,26px)}
-.st .nm{font-weight:700;font-size:15px;text-align:center;line-height:1.2}
-.st .pc{font-size:13px;color:var(--mute)}
-.st:focus-visible{outline:3px solid var(--lc);outline-offset:2px}
-@keyframes bob{50%{transform:translateY(-8px)}}
-/* views */
-main{padding:10px 0 60px}
-.enter{animation:in .45s ease both}
+[hidden]{display:none!important}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;overflow-x:clip;padding-bottom:84px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lc);outline-offset:2px}
+/* top bar */
+.top{position:sticky;top:0;z-index:15;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:8px;height:56px}
+.logo{font-weight:800;font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:4px 10px;font-weight:700;font-size:14px;background:var(--card);white-space:nowrap}
+.chip.fire{background:#fff0e6;color:#c2410c}.chip.star{background:#fff6d6;color:#8a5a00}
+:root[data-theme=dark] .chip.fire,:root:not([data-theme=light]) .chip.fire{background:light-dark(#fff0e6,#3a1f10);color:light-dark(#c2410c,#ffa36c)}
+:root[data-theme=dark] .chip.star,:root:not([data-theme=light]) .chip.star{background:light-dark(#fff6d6,#3a2f0a);color:light-dark(#8a5a00,#ffd43b)}
+.chip.fire.on span{display:inline-block;animation:flame 1.2s ease-in-out infinite}
+@keyframes flame{50%{transform:scale(1.25) rotate(-8deg)}}
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:14px;cursor:pointer;font-size:12px;font-weight:600;color:var(--mute);min-height:52px}
+.tabs button span{font-size:22px;line-height:1;transition:transform .25s}
+.tabs button.on{color:var(--ink);background:var(--card)}
+.tabs button.on span{transform:translateY(-2px) scale(1.15)}
+main{padding:16px 0 30px}
+.enter{animation:in .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}
-.panel{background:var(--card);border-radius:24px;padding:clamp(18px,3vw,32px)}
-.hero{border-radius:24px;padding:clamp(20px,3vw,34px);background:var(--lc);color:#fff;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.hero .big{font-size:64px;line-height:1}
-.hero h2{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05}
-.hero p{margin:6px 0 0;opacity:.92;max-width:60ch}
-.hero .bar{height:10px;border-radius:9px;background:rgba(255,255,255,.3);margin-top:12px;max-width:360px}
-.hero .bar i{display:block;height:100%;border-radius:9px;background:#fff;transition:width .8s}
-h3{font-size:22px;margin:26px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-.ls{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:18px;padding:16px;display:flex;gap:12px;align-items:flex-start;border:2px solid transparent;transition:transform .2s,border-color .2s;min-height:44px}
-.ls:hover,.ls:focus-visible{transform:translateY(-3px);border-color:var(--lc)}
-.ls .em{font-size:30px;line-height:1}
-.ls b{display:block}.ls small{color:var(--mute)}
-.ls.ok{border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
-.tick{margin-left:auto;font-size:18px}
-.btn{font:600 16px Outfit,sans-serif;border:0;border-radius:14px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--lc,var(--c));color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--lc,var(--c)) 55%,#000);transition:transform .1s}
-.btn:active{transform:translateY(3px);box-shadow:none}
+h2{font-size:clamp(26px,4.5vw,36px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{font-size:20px;margin:26px 0 12px}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+/* hero */
+.hero{border-radius:24px;padding:clamp(18px,3vw,30px);background:var(--lc);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero .big{font-size:56px;line-height:1;margin-bottom:6px;display:inline-block;animation:pop .6s ease}
+.hero h2{color:#fff}
+.hero p{opacity:.95;max-width:62ch}
+.hbar{height:10px;border-radius:9px;background:rgba(255,255,255,.3);max-width:380px;margin:10px 0 4px}
+.hbar i{display:block;height:100%;border-radius:9px;background:#fff;transition:width .9s ease}
+.dash{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ring{width:96px;height:96px}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:rgba(255,255,255,.3)}.ring .fg{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}
+.ring text{font-weight:800;font-size:20px;fill:#fff}
+/* journey */
+.track{position:relative;margin:20px 0 4px}
+.rail{position:absolute;left:10%;right:10%;top:40px;height:8px;border-radius:9px;background:var(--line)}
+.rail i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2f9e44,#1971c2,#e8590c,#c2255c,#5f3dc4);transition:width 1.2s ease}
+.stations{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.st{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px;border-radius:16px}
+.st .dot{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:var(--bg);border:5px solid var(--sc);box-shadow:0 6px 0 color-mix(in srgb,var(--sc) 35%,transparent);transition:transform .25s}
+.st:hover .dot{transform:translateY(-4px) scale(1.05)}
+.st.here .dot{animation:bob 1.8s ease-in-out infinite;background:var(--sc)}
+.st.done .dot::after{content:"✅";position:absolute;right:-6px;bottom:-6px;font-size:20px}
+.st .nm{font-weight:700;font-size:14px;text-align:center;line-height:1.2}
+.st .pc{font-size:12px;color:var(--mute)}
+@keyframes bob{50%{transform:translateY(-8px)}}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;border:2px solid transparent;transition:transform .2s,border-color .2s;min-height:64px}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--lc)}
+.tile .em{font-size:30px;line-height:1;flex:none}
+.tile b{display:block;line-height:1.25}
+.tile small{color:var(--mute);display:block;line-height:1.35}
+.tile .st2{margin-left:auto;flex:none;font-size:15px;white-space:nowrap}
+.tile.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.pbar{height:8px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:9px;background:var(--lc);transition:width .8s ease}
+.btn{border:0;border-radius:14px;padding:12px 18px;min-height:46px;cursor:pointer;font-weight:700;font-size:16px;background:var(--lc);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--lc) 55%,#000);transition:transform .1s,box-shadow .1s;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--lc) 55%,#000)}
 .btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line)}
-.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
-.crumb{all:unset;cursor:pointer;color:var(--mute);font-weight:600;padding:10px 0;display:inline-block}
-.crumb:hover{color:var(--ink)}
-.lesson h2{font-size:clamp(28px,4vw,38px);line-height:1.1;margin:4px 0 10px}
-.lesson p{max-width:68ch;font-size:17px}
-.codebox{position:relative;background:var(--code);color:#e9e7f2;border-radius:16px;margin:16px 0;overflow:hidden}
-.codebox .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(255,255,255,.06);font:600 13px JetBrains Mono,monospace;color:#b5b2c4}
-.codebox button{font:600 13px Outfit;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:32px}
-pre{margin:0;padding:16px;overflow-x:auto;font:14px/1.6 JetBrains Mono,monospace}
-.tips{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
-.tips li{background:var(--bg);border-radius:12px;padding:10px 14px;border-left:5px solid var(--lc)}
-.qhead{display:flex;justify-content:space-between;color:var(--mute);font-weight:600;flex-wrap:wrap;gap:8px}
-.qbar{height:8px;border-radius:9px;background:var(--line);margin:10px 0 18px}.qbar i{display:block;height:100%;border-radius:9px;background:var(--lc);transition:width .4s}
-.qq{font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.25;margin:0 0 16px}
+.btn.w{background:#fff;color:#17161c;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.crumb{all:unset;cursor:pointer;color:var(--mute);font-weight:700;padding:8px 0 12px;display:inline-block}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--lc) 15%,var(--bg));color:var(--lc)}
+/* lesson */
+.lesson .em{font-size:54px;line-height:1;display:inline-block;animation:pop .6s ease}
+.lesson .body p{font-size:17px;max-width:68ch}
+.codebox{background:var(--code);color:#e9e7f2;border-radius:16px;margin:16px 0;overflow:hidden}
+.codebox .hd{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 10px 8px 14px;background:rgba(255,255,255,.06);font:600 13px ui-monospace,Menlo,Consolas,monospace;color:#b5b2c4}
+.codebox .hd button{font-size:13px;font-weight:700;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;min-height:34px}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 ui-monospace,Menlo,Consolas,"Roboto Mono",monospace;white-space:pre}
+.tk{color:#c4a7ff}.ts{color:#9be38a}.tn{color:#ffc27a}.tc{color:#7f7b91;font-style:italic}
+.tips{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.tips li{background:var(--card);border-radius:12px;padding:10px 14px;border-left:5px solid var(--lc)}
+.lab{border:2px dashed color-mix(in srgb,var(--lc) 50%,transparent);border-radius:20px;padding:16px;margin-top:22px}
+.lab h3{margin-top:0}
+.ed{width:100%;min-height:190px;background:var(--code);color:#f1f0f5;border:0;border-radius:14px;padding:14px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;resize:vertical;tab-size:2}
+.out{background:light-dark(#f8f9fa,#0d0c12);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;min-height:44px}
+.out .err{color:var(--bad)}.out .warn{color:var(--gold)}.out .pass{color:var(--ok);font-weight:700}
+textarea.note{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font:16px/1.5 system-ui,sans-serif}
+input.in{width:100%;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:12px;font-size:16px;min-height:46px}
+input.in:focus,textarea:focus{border-color:var(--lc);outline:none}
+/* quiz */
+.qhead{display:flex;justify-content:space-between;color:var(--mute);font-weight:600;flex-wrap:wrap;gap:8px;font-size:15px}
+.qq{font-size:clamp(19px,3vw,24px);font-weight:700;line-height:1.3;margin:0 0 16px}
 .opts{display:grid;gap:10px}
-.opt{font:500 16px Outfit;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:48px;transition:border-color .2s,transform .15s}
+.opt{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:13px 16px;cursor:pointer;min-height:50px;font-size:16px;transition:border-color .2s,transform .15s;display:flex;gap:10px;align-items:flex-start}
+.opt b{flex:none;width:26px;height:26px;border-radius:8px;background:var(--card2);display:grid;place-items:center;font-size:14px}
 .opt:hover:not(:disabled){border-color:var(--lc);transform:translateX(4px)}
 .opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
 .opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg));animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.why{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg)}
-.result{text-align:center}.result .big{font-size:80px;animation:pop .6s ease}
+.why{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card);animation:in .3s ease}
+.result{text-align:center}
+.result .big{font-size:84px;display:inline-block;animation:pop .7s ease}
 @keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}}
-.result h2{font-size:clamp(28px,4vw,40px);margin:6px 0}
-.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
-.cta{border-radius:20px;padding:18px;background:var(--card)}
-.cta h4{margin:0 0 4px;font-size:19px}.cta p{margin:0 0 12px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:600;transition:transform .35s;z-index:20}
-.toast.show{transform:translate(-50%,0)}
-#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
-footer{color:var(--mute);font-size:14px;padding:0 0 30px}
+.review{text-align:left;margin-top:18px;display:grid;gap:10px}
+.review div{background:var(--card);border-radius:14px;padding:12px 14px;border-left:5px solid var(--bad)}
+/* capstone */
+.step{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;margin-bottom:8px;border:2px solid transparent;transition:border-color .2s}
+.step input{width:24px;height:24px;flex:none;accent-color:var(--lc);margin-top:1px}
+.step.ck{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.step.ck span{text-decoration:line-through;color:var(--mute)}
+/* certificate */
+.cert{position:relative;background:light-dark(#fffdf7,#1b1a22);border-radius:20px;padding:clamp(22px,5vw,44px);text-align:center;border:3px solid var(--lc);box-shadow:0 0 0 8px color-mix(in srgb,var(--lc) 15%,transparent),0 18px 40px rgba(0,0,0,.15);overflow:hidden}
+.cert .seal{font-size:64px;display:inline-block;animation:spin 1.1s cubic-bezier(.2,.8,.2,1)}
+@keyframes spin{from{transform:rotate(-200deg) scale(.2)}}
+.cert .nm{font-size:clamp(28px,6vw,44px);font-weight:800;margin:6px 0;color:var(--lc);font-family:Georgia,"Times New Roman",serif}
+.cert .lv{font-size:20px;font-weight:700}
+.cert .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--mute)}
+/* achievements */
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.ach div{background:var(--card);border-radius:16px;padding:12px;text-align:center}
+.ach div span{font-size:32px;display:block}
+.ach div b{display:block;font-size:14px}.ach div small{color:var(--mute);font-size:13px;line-height:1.3;display:block}
+.ach div.lock{opacity:.45;filter:grayscale(1)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.stats div{background:var(--card);border-radius:16px;padding:12px}
+.stats b{display:block;font-size:24px}.stats small{color:var(--mute)}
+.seg{display:inline-flex;background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:700;min-height:40px}
+.seg button.on{background:var(--lc);color:#fff}
+.gl{display:grid;gap:8px}.gl div{background:var(--card);border-radius:12px;padding:10px 14px}
+mark{background:#ffe066;color:#17161c;border-radius:3px;padding:0 2px}
+/* overlays */
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,160px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:40;max-width:92vw;text-align:center;pointer-events:none}
+.toast{opacity:0;visibility:hidden}.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+.banner{position:fixed;left:50%;top:70px;transform:translate(-50%,-180px);z-index:41;background:linear-gradient(135deg,#ffd43b,#ff922b);color:#2b1a00;border-radius:18px;padding:12px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:transform .5s cubic-bezier(.2,1.4,.4,1);max-width:92vw;pointer-events:none}
+.banner{visibility:hidden}.banner.show{transform:translate(-50%,0);visibility:visible}
+.banner span{font-size:36px}
+.xpf{position:fixed;z-index:42;font-weight:800;color:var(--gold);font-size:22px;pointer-events:none;animation:rise 1.1s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+@keyframes rise{to{transform:translateY(-70px);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:39}
+#splash{position:fixed;inset:0;z-index:50;background:#1971c2;color:#fff;display:grid;place-items:center;text-align:center;transition:opacity .45s,visibility .45s}
+#splash.gone{opacity:0;visibility:hidden}
+#splash .r{font-size:84px;display:inline-block;animation:launch 1.3s cubic-bezier(.5,0,.3,1) both}
+#splash b{display:block;font-size:28px;margin-top:8px;animation:in .6s .2s both}
+#splash small{opacity:.85;animation:in .6s .35s both;display:block}
+@keyframes launch{0%{transform:translateY(40px) rotate(0)}40%{transform:translateY(0) rotate(-10deg)}100%{transform:translateY(-120vh) rotate(-10deg)}}
 @media(max-width:640px){
- .rail{left:auto;right:auto;top:0;bottom:0;left:37px;width:8px;height:auto}
+ .rail{top:0;bottom:0;left:35px;right:auto;width:8px;height:auto}
  .rail i{width:100%!important;height:var(--h,0%);background:linear-gradient(180deg,#2f9e44,#1971c2,#e8590c,#c2255c,#5f3dc4);transition:height 1.2s}
- .stations{grid-template-columns:1fr;gap:6px}
+ .stations{grid-template-columns:1fr;gap:4px}
  .st{flex-direction:row;justify-content:flex-start;gap:14px}
- .st .dot{width:66px;height:66px;font-size:28px}
- .st .txt{text-align:left}.st .nm{text-align:left}
- .st.done .dot::after{transform:translate(22px,22px)}
+ .st .dot{width:62px;height:62px;font-size:26px}
+ .st .nm{text-align:left}
+ .dash{grid-template-columns:1fr}
+ .ring{width:84px;height:84px}
+ .logo{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="splash"><div><span class="r">🚀</span><b>Full Stack Quest</b><small>Student → Solution Architect</small></div></div>
 <canvas id="fx"></canvas>
-<div class="wrap">
-<header>
-  <div class="brand">
-    <h1>🚀 Full Stack Quest</h1>
-    <p>Learn full stack development & scripting — from your first HTML tag to designing whole systems.</p>
-  </div>
-  <div class="stat" id="stat"></div>
-</header>
-<nav class="track" aria-label="Career levels">
-  <div class="rail"><i id="railFill"></i></div>
-  <div class="stations" id="stations"></div>
+<header class="top"><div class="wrap"><div class="logo">🚀 Full Stack Quest</div><span class="chip fire" id="cStreak"></span><span class="chip star" id="cXp"></span></div></header>
+<div class="wrap"><main id="view"></main></div>
+<nav class="tabs" id="tabs" aria-label="Main">
+  <button data-tab="home"><span>🏠</span>Home</button>
+  <button data-tab="learn"><span>📚</span>Learn</button>
+  <button data-tab="code"><span>🧪</span>Code lab</button>
+  <button data-tab="search"><span>🔍</span>Search</button>
+  <button data-tab="me"><span>🏆</span>Me</button>
 </nav>
-<main id="view"></main>
-<footer>Your progress is saved in this browser. 💾 Lessons are short on purpose — practise each code sample yourself.</footer>
-</div>
 <div class="toast" id="toast" role="status"></div>
+<div class="banner" id="banner" role="status"></div>
+<script src="content.js"></script>
 <script>
 {
-const LV=[
-{id:'student',name:'Student',emoji:'🎒',color:'#2f9e44',tag:'Foundations of the web and programming',
-lessons:[
-{e:'🧱',t:'HTML: the skeleton',b:'HTML describes the structure of a page using tags. Every page has a head (information about the page) and a body (what users see). Use meaningful tags like header, nav, main and button so browsers and screen readers understand your page.',lang:'html',c:'<!DOCTYPE html>\n<html>\n  <head><title>My first page</title></head>\n  <body>\n    <h1>Hello, world! 👋</h1>\n    <p>I am learning <strong>full stack</strong>.</p>\n    <button id="hi">Say hi</button>\n  </body>\n</html>',k:['Tags open and close: <p> … </p>','Use semantic tags (main, nav, article)','Every image needs an alt text']},
-{e:'🎨',t:'CSS: style & layout',b:'CSS controls colours, spacing and layout. A selector picks elements and declarations style them. Flexbox lays things out in a row or column; Grid handles two-dimensional layouts.',lang:'css',c:'body { font-family: sans-serif; margin: 0; }\n\n.card {\n  padding: 16px;\n  border-radius: 12px;\n  background: #f1f3f5;\n}\n\n.row {\n  display: flex;\n  gap: 12px;\n  justify-content: space-between;\n}',k:['Box model: content, padding, border, margin','Flexbox for 1-D, Grid for 2-D layouts','Media queries make pages responsive']},
-{e:'📦',t:'JavaScript: variables & types',b:'JavaScript makes pages interactive. Store values in variables: use const by default and let when the value changes. Common types are string, number, boolean, array, object, null and undefined.',lang:'js',c:'const name = "Pankaj";     // string\nlet score = 0;             // number\nconst isReady = true;      // boolean\nconst skills = ["HTML", "CSS"];   // array\nconst user = { name: name, level: 1 }; // object\n\nscore = score + 10;\nconsole.log(name, score, typeof isReady);',k:['Prefer const, use let when reassigning','Avoid var in modern code','typeof tells you a value\'s type']},
-{e:'🔁',t:'Conditions & loops',b:'Programs make decisions with if/else and repeat work with loops. Use === for comparison because it checks both value and type.',lang:'js',c:'const marks = 72;\n\nif (marks >= 90) {\n  console.log("Grade A 🏆");\n} else if (marks >= 60) {\n  console.log("Grade B 👍");\n} else {\n  console.log("Keep practising 💪");\n}\n\nfor (let i = 1; i <= 3; i++) {\n  console.log("Round", i);\n}',k:['=== is strict equality, == converts types','for, while and for...of are common loops','Avoid infinite loops — always change the condition']},
-{e:'🧩',t:'Functions',b:'A function is a reusable block of code that takes inputs (parameters) and returns an output. Arrow functions are a shorter way to write them.',lang:'js',c:'function add(a, b) {\n  return a + b;\n}\n\nconst square = (n) => n * n;\n\nconsole.log(add(2, 3));   // 5\nconsole.log(square(4));   // 16',k:['One function = one job','return sends a value back','Arrow functions: (x) => x * 2']},
-{e:'🌳',t:'Git basics',b:'Git tracks changes to your code so you can go back in time and collaborate. You stage changes, commit them with a message and push them to a remote such as GitHub.',lang:'bash',c:'git init                  # start tracking a folder\ngit status                # what changed?\ngit add .                 # stage all changes\ngit commit -m "Add home page"\ngit branch feature-login  # create a branch\ngit switch feature-login\ngit push origin feature-login',k:['Commit small, commit often','Write clear commit messages','Use branches for new features']}
-],
-quiz:[
-{q:'Which keyword should you use by default for a variable that will not be reassigned?',o:['var','let','const','static'],a:2,w:'const prevents reassignment and makes intent clear.'},
-{q:'What does CSS Flexbox mainly help with?',o:['Storing data','Laying out items in a row or column','Sending HTTP requests','Version control'],a:1,w:'Flexbox is a one-dimensional layout system.'},
-{q:'What is the result of 5 === "5" in JavaScript?',o:['true','false','error','undefined'],a:1,w:'=== compares type too: number vs string is false.'},
-{q:'Which Git command saves staged changes with a message?',o:['git push','git add','git commit -m','git clone'],a:2,w:'git commit -m "message" records a snapshot.'},
-{q:'Which HTML tag is best for a clickable action?',o:['<div>','<button>','<span>','<b>'],a:1,w:'<button> is keyboard- and screen-reader-friendly by default.'}
-]},
-{id:'analyst',name:'Analyst',emoji:'📊',color:'#1971c2',tag:'Data, the DOM, APIs and everyday scripting',
-lessons:[
-{e:'🖱️',t:'DOM & events',b:'The DOM is the browser\'s live tree of your page. JavaScript can find elements, change them and react to user events like clicks and typing.',lang:'js',c:'const btn = document.querySelector("#hi");\nconst out = document.querySelector("#out");\n\nbtn.addEventListener("click", () => {\n  out.textContent = "Hi there! 🎉";\n  out.classList.add("highlight");\n});',k:['querySelector finds elements','addEventListener reacts to events','Use textContent, not innerHTML, for user text']},
-{e:'🗂️',t:'Arrays & objects power tools',b:'map transforms every item, filter keeps matching items, and reduce combines items into one value. These three handle most everyday data work.',lang:'js',c:'const sales = [\n  { region: "West", amount: 1200 },\n  { region: "East", amount: 800 },\n  { region: "West", amount: 500 }\n];\n\nconst west = sales.filter(s => s.region === "West");\nconst amounts = west.map(s => s.amount);\nconst total = amounts.reduce((sum, a) => sum + a, 0);\n\nconsole.log(total); // 1700',k:['map → same length, new values','filter → fewer items','reduce → one result']},
-{e:'⏳',t:'Async JavaScript',b:'Some work takes time, such as network calls. Promises represent a future value, and async/await lets you write that code as if it ran top to bottom. Always handle errors with try/catch.',lang:'js',c:'async function loadUsers() {\n  try {\n    const res = await fetch("https://api.example.com/users");\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    const users = await res.json();\n    console.log(users.length, "users loaded");\n  } catch (err) {\n    console.error("Failed:", err.message);\n  }\n}',k:['await only works inside async functions','Check res.ok — fetch does not throw on 404','Promise.all runs tasks in parallel']},
-{e:'🔌',t:'JSON & REST APIs',b:'APIs let programs talk to each other. REST APIs use HTTP methods on URLs: GET reads, POST creates, PUT/PATCH updates, DELETE removes. Data usually travels as JSON.',lang:'http',c:'GET    /api/orders        → list orders\nGET    /api/orders/42     → one order\nPOST   /api/orders        → create order\nPATCH  /api/orders/42     → update part of it\nDELETE /api/orders/42     → delete it\n\n{ "id": 42, "item": "Laptop", "qty": 1 }',k:['Status 2xx success, 4xx client error, 5xx server error','JSON.parse / JSON.stringify convert data','Nouns in URLs, verbs in methods']},
-{e:'🐚',t:'Bash scripting',b:'Shell scripts automate repetitive tasks: renaming files, backing up folders, running builds. Start with a shebang line, use variables, and loop over files.',lang:'bash',c:'#!/usr/bin/env bash\nset -euo pipefail   # stop on errors\n\nBACKUP_DIR="backup_$(date +%Y%m%d)"\nmkdir -p "$BACKUP_DIR"\n\nfor f in *.csv; do\n  echo "Copying $f"\n  cp "$f" "$BACKUP_DIR/"\ndone\necho "Done ✅"',k:['chmod +x script.sh to make it runnable','Quote variables: "$f"','set -euo pipefail catches mistakes early']},
-{e:'🗃️',t:'SQL basics',b:'SQL asks questions of relational databases. SELECT picks columns, WHERE filters rows, GROUP BY summarises, and ORDER BY sorts.',lang:'sql',c:'SELECT region,\n       SUM(amount) AS total_sales,\n       COUNT(*)    AS orders\nFROM   sales\nWHERE  order_date >= \'2026-01-01\'\nGROUP  BY region\nHAVING SUM(amount) > 1000\nORDER  BY total_sales DESC;',k:['WHERE filters rows, HAVING filters groups','Aggregate: SUM, COUNT, AVG, MIN, MAX','Always test UPDATE/DELETE with a SELECT first']}
-],
-quiz:[
-{q:'Which array method returns only the items that match a condition?',o:['map','filter','reduce','forEach'],a:1,w:'filter keeps items for which the callback returns true.'},
-{q:'Which HTTP method is normally used to create a new resource?',o:['GET','POST','DELETE','HEAD'],a:1,w:'POST creates; GET only reads.'},
-{q:'In SQL, which clause filters grouped results?',o:['WHERE','ORDER BY','HAVING','LIMIT'],a:2,w:'HAVING runs after GROUP BY; WHERE runs before.'},
-{q:'Does fetch() throw an error on a 404 response?',o:['Yes, always','No — you must check res.ok','Only in Chrome','Only with POST'],a:1,w:'fetch only rejects on network failure; check res.ok yourself.'},
-{q:'What does "set -e" do in a Bash script?',o:['Enables colours','Exits when a command fails','Edits a file','Exports variables'],a:1,w:'-e stops the script at the first failing command.'}
-]},
-{id:'specialist',name:'Specialist',emoji:'🛠️',color:'#e8590c',tag:'Build real full stack apps end to end',
-lessons:[
-{e:'🟩',t:'Node.js & npm',b:'Node.js runs JavaScript on the server. npm installs packages and runs scripts defined in package.json. Keep secrets in environment variables, never in code.',lang:'bash',c:'npm init -y\nnpm install express dotenv\nnpm install --save-dev nodemon jest\n\n# package.json scripts\n#  "dev":  "nodemon server.js"\n#  "test": "jest"\n\nnpm run dev',k:['package-lock.json pins exact versions','dependencies vs devDependencies','process.env holds configuration']},
-{e:'🚏',t:'Build a REST API with Express',b:'Express maps URLs to handler functions. Middleware runs before handlers for things like JSON parsing, logging and authentication. Validate input and return proper status codes.',lang:'js',c:'const express = require("express");\nconst app = express();\napp.use(express.json());\n\nconst todos = [];\n\napp.get("/api/todos", (req, res) => res.json(todos));\n\napp.post("/api/todos", (req, res) => {\n  if (!req.body.title) return res.status(400).json({ error: "title required" });\n  const todo = { id: todos.length + 1, title: req.body.title };\n  todos.push(todo);\n  res.status(201).json(todo);\n});\n\napp.listen(3000, () => console.log("API on :3000"));',k:['Middleware = (req, res, next) => {}','201 Created for successful POST','Validate every input from the client']},
-{e:'🐘',t:'Databases: joins & indexes',b:'Real apps keep data in a database such as PostgreSQL. Tables relate through keys, joins combine them, and indexes make lookups fast. Always use parameterised queries.',lang:'sql',c:'CREATE TABLE customers (id SERIAL PRIMARY KEY, name TEXT);\nCREATE TABLE orders (\n  id SERIAL PRIMARY KEY,\n  customer_id INT REFERENCES customers(id),\n  total NUMERIC\n);\nCREATE INDEX idx_orders_customer ON orders(customer_id);\n\nSELECT c.name, SUM(o.total) AS spent\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nGROUP BY c.name;',k:['Primary key = unique row id','Foreign key links tables','Index the columns you filter and join on']},
-{e:'⚛️',t:'React components & state',b:'React builds UIs from components — functions that return markup. State holds data that changes; when state updates, React re-renders the component.',lang:'jsx',c:'import { useState } from "react";\n\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <div className="card">\n      <p>Clicked {count} times</p>\n      <button onClick={() => setCount(count + 1)}>Click me 👆</button>\n    </div>\n  );\n}',k:['Props flow down, events flow up','Never mutate state directly','useEffect for side effects like fetching']},
-{e:'🔐',t:'Authentication',b:'Store passwords only as slow hashes (bcrypt or argon2). After login, identify the user with a session cookie or a signed token (JWT). Protect routes with middleware that checks it.',lang:'js',c:'const bcrypt = require("bcrypt");\nconst jwt = require("jsonwebtoken");\n\nasync function login(email, password, user) {\n  const ok = await bcrypt.compare(password, user.passwordHash);\n  if (!ok) throw new Error("Invalid credentials");\n  return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: "1h" });\n}',k:['Never store plain-text passwords','Use HttpOnly, Secure cookies','Short-lived tokens + refresh tokens']},
-{e:'🧪',t:'Automated testing',b:'Tests prove your code works and stays working. Unit tests check small functions, integration tests check parts working together, and end-to-end tests drive the real app.',lang:'js',c:'// sum.test.js\nconst add = (a, b) => a + b;\n\ntest("adds two numbers", () => {\n  expect(add(2, 3)).toBe(5);\n});\n\ntest("handles negatives", () => {\n  expect(add(-2, -3)).toBe(-5);\n});',k:['Testing pyramid: many unit, few E2E','Arrange → Act → Assert','Run tests on every commit']}
-],
-quiz:[
-{q:'Which status code best fits a successful POST that created a record?',o:['200 OK','201 Created','204 No Content','302 Found'],a:1,w:'201 Created signals a new resource was made.'},
-{q:'How should passwords be stored?',o:['Plain text','Base64 encoded','Hashed with bcrypt/argon2','Encrypted in localStorage'],a:2,w:'Slow, salted hashes protect passwords if the DB leaks.'},
-{q:'In React, what happens when state changes?',o:['Nothing until refresh','The component re-renders','The server restarts','The DOM is deleted'],a:1,w:'Updating state triggers a re-render.'},
-{q:'Why add an index to a database column?',o:['To encrypt it','To speed up lookups on it','To make it unique always','To back it up'],a:1,w:'Indexes speed reads on filtered/joined columns.'},
-{q:'What is Express middleware?',o:['A database','A function that runs between request and response','A CSS library','A test runner'],a:1,w:'Middleware (req, res, next) can inspect or change requests.'}
-]},
-{id:'consultant',name:'Consultant',emoji:'💼',color:'#c2255c',tag:'Quality, security, delivery and client impact',
-lessons:[
-{e:'🔷',t:'TypeScript',b:'TypeScript adds types to JavaScript so many bugs are caught before code runs. Describe your data with interfaces and let the editor guide you.',lang:'ts',c:'interface Invoice {\n  id: number;\n  customer: string;\n  amount: number;\n  paid?: boolean;  // optional\n}\n\nfunction totalDue(items: Invoice[]): number {\n  return items\n    .filter(i => !i.paid)\n    .reduce((sum, i) => sum + i.amount, 0);\n}',k:['Types document your intent','Avoid any — use unknown if unsure','Turn on "strict" in tsconfig']},
-{e:'🛡️',t:'Web security (OWASP)',b:'The most common attacks are injection, cross-site scripting (XSS) and broken access control. Defend with parameterised queries, output escaping, and checking permissions on the server for every request.',lang:'js',c:'// ❌ SQL injection risk\ndb.query("SELECT * FROM users WHERE email = \'" + email + "\'");\n\n// ✅ Parameterised query\ndb.query("SELECT * FROM users WHERE email = $1", [email]);\n\n// ✅ Escape user text in the UI\nel.textContent = userComment;',k:['Never trust client input','Least privilege for users and services','Keep dependencies patched']},
-{e:'⚡',t:'Performance & caching',b:'Measure before optimising. Cache expensive results (in memory, Redis, or a CDN), paginate large lists, and avoid N+1 database queries.',lang:'js',c:'const cache = new Map();\n\nasync function getRates(currency) {\n  const hit = cache.get(currency);\n  if (hit && Date.now() - hit.time < 60000) return hit.data;\n  const data = await fetchRates(currency);\n  cache.set(currency, { data, time: Date.now() });\n  return data;\n}',k:['Profile first, then optimise','Cache with an expiry (TTL)','Paginate: LIMIT + OFFSET or cursors']},
-{e:'🐳',t:'Docker & CI/CD',b:'Docker packages your app with everything it needs so it runs the same everywhere. A CI/CD pipeline builds, tests and deploys automatically on every change.',lang:'dockerfile',c:'FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nEXPOSE 3000\nCMD ["node", "server.js"]\n\n# CI pipeline: install → lint → test → build image → deploy',k:['Image = recipe, container = running copy','Small base images, no secrets inside','Pipeline fails fast on failing tests']},
-{e:'🐍',t:'Python automation',b:'Python is the go-to scripting language for data and automation — reading reports, calling APIs, and producing outputs for clients.',lang:'python',c:'import csv\nfrom collections import defaultdict\n\ntotals = defaultdict(float)\nwith open("sales.csv") as f:\n    for row in csv.DictReader(f):\n        totals[row["region"]] += float(row["amount"])\n\nfor region, amount in sorted(totals.items()):\n    print(f"{region:10} {amount:>10,.2f}")',k:['Use virtual environments (venv)','pandas for heavy data work','Schedule scripts with cron or a scheduler']},
-{e:'🤝',t:'Requirements, estimates & reviews',b:'A consultant turns business needs into working software. Write clear user stories with acceptance criteria, estimate with ranges, and run code reviews that focus on correctness, security and readability.',lang:'text',c:'User story:\n  As a finance manager\n  I want to export monthly costs to Excel\n  So that I can share them with leadership\n\nAcceptance criteria:\n  ✅ Export includes all cost centres\n  ✅ File downloads in under 5 seconds\n  ✅ Only managers can export',k:['Clarify the "why" before the "how"','Estimate as a range, state assumptions','Review code kindly and specifically']}
-],
-quiz:[
-{q:'What is the best defence against SQL injection?',o:['Hiding the database','Parameterised queries','Using HTTPS','Minifying code'],a:1,w:'Parameters keep data separate from SQL commands.'},
-{q:'What should you do before optimising performance?',o:['Rewrite in another language','Measure and profile','Add more servers','Remove tests'],a:1,w:'Measure first so you fix the real bottleneck.'},
-{q:'In Docker, what is an image?',o:['A running process','A packaged recipe/template for containers','A screenshot','A database'],a:1,w:'Containers are running instances of images.'},
-{q:'Which TypeScript type is safer than "any" when the type is unknown?',o:['never','object','unknown','void'],a:2,w:'unknown forces you to check the type before using it.'},
-{q:'Good acceptance criteria are…',o:['Vague so devs can decide','Testable and specific','Written after release','Only about UI colours'],a:1,w:'Testable criteria make "done" clear for everyone.'}
-]},
-{id:'architect',name:'Solution Architect',emoji:'🏛️',color:'#5f3dc4',tag:'Design systems that scale, survive and evolve',
-lessons:[
-{e:'🧭',t:'Monolith vs microservices',b:'A monolith is one deployable app — simple to build and run. Microservices split the system into independently deployable services — flexible but operationally complex. Many teams start with a modular monolith.',lang:'text',c:'Modular monolith           Microservices\n────────────────           ─────────────\n1 deploy                   many deploys\nshared DB (by module)      DB per service\nsimple debugging           distributed tracing needed\nfast for small teams       scales many teams',k:['Choose by team size and change rate','Split along business boundaries','Avoid a "distributed monolith"']},
-{e:'📈',t:'Scalability & availability',b:'Scale vertically (bigger machine) or horizontally (more machines behind a load balancer). Keep app servers stateless, replicate databases, and know the CAP trade-off between consistency and availability during network partitions.',lang:'text',c:'Users → CDN → Load balancer → [App] [App] [App]\n                                 │\n                     Cache (Redis) + Primary DB → Read replicas\n\nAvailability targets:\n  99.9%  ≈ 8.8 hours downtime / year\n  99.99% ≈ 53 minutes downtime / year',k:['Stateless services scale easily','Remove single points of failure','Design for failure: retries, timeouts']},
-{e:'📨',t:'Queues & event-driven design',b:'Message queues decouple services: producers publish events, consumers process them at their own pace. This smooths traffic spikes and lets new features subscribe without changing the producer.',lang:'text',c:'OrderService ──"OrderPlaced"──▶ [ Queue / Kafka ]\n                                  ├─▶ BillingService\n                                  ├─▶ EmailService\n                                  └─▶ AnalyticsService\n\nRules: idempotent consumers, dead-letter queue, retries with backoff',k:['Async = resilient but eventually consistent','Make consumers idempotent','Use dead-letter queues for failures']},
-{e:'☁️',t:'Cloud & Infrastructure as Code',b:'Cloud platforms provide compute, storage and managed services on demand. Infrastructure as Code (e.g. Terraform) describes environments in version-controlled files so they are repeatable.',lang:'hcl',c:'resource "aws_s3_bucket" "reports" {\n  bucket = "acme-finance-reports"\n  tags = {\n    env   = "prod"\n    owner = "finance-platform"\n  }\n}\n\n# terraform plan  → preview\n# terraform apply → create',k:['Prefer managed services when possible','Same code for dev, test and prod','Tag resources to track cost']},
-{e:'🔭',t:'Observability',b:'You can\'t fix what you can\'t see. Combine logs (what happened), metrics (how much, how fast) and traces (where time went across services). Alert on user-facing symptoms, not every blip.',lang:'text',c:'Golden signals to monitor:\n  ⏱️ Latency     – how long requests take\n  📶 Traffic     – requests per second\n  ❌ Errors      – failure rate\n  🔋 Saturation  – how full resources are\n\nSLO example: 99% of API calls < 300 ms over 30 days',k:['Structured (JSON) logs','Define SLOs with the business','Correlate with trace IDs']},
-{e:'⚖️',t:'Trade-offs & decision records',b:'Architecture is the art of trade-offs: cost vs speed, consistency vs availability, build vs buy. Record each important choice in an Architecture Decision Record (ADR) so future teams know why.',lang:'markdown',c:'# ADR-007: Use PostgreSQL for the billing service\n\nStatus: Accepted\nContext: Need strong consistency and complex reporting.\nDecision: Managed PostgreSQL with read replicas.\nConsequences:\n  + ACID transactions, mature tooling\n  - Vertical write limits; revisit at 10x volume',k:['There is no "best", only "best for now"','Write down context and consequences','Revisit decisions as needs change']}
-],
-quiz:[
-{q:'Why keep application servers stateless?',o:['To save disk space','So any instance can serve any request and you can scale horizontally','To avoid using a database','It is required by HTML'],a:1,w:'Stateless instances can be added or removed freely behind a load balancer.'},
-{q:'What does making a queue consumer idempotent mean?',o:['It runs faster','Processing the same message twice has the same effect as once','It never fails','It uses less memory'],a:1,w:'Messages can be redelivered, so repeats must be safe.'},
-{q:'Which is NOT one of the observability "three pillars"?',o:['Logs','Metrics','Traces','Wireframes'],a:3,w:'Logs, metrics and traces are the three pillars.'},
-{q:'What is an ADR?',o:['A type of database','A record of an architecture decision and its reasons','A deployment tool','An API standard'],a:1,w:'ADRs capture context, decision and consequences.'},
-{q:'For a small team building a new product, a sensible default is often…',o:['50 microservices','A modular monolith','No database','Rewrite every year'],a:1,w:'A modular monolith is simpler and can be split later.'}
-]}
+const C = window.COURSE, LV = C.levels, VER = '2.0';
+const RELEASES = 'https://github.com/pankajmorajkar-AMPM/FullStackDeveloper/releases/latest';
+const A = window.Android;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const view = $('#view');
+
+/* ---------- state ---------- */
+const KEY = 'fsq-v2';
+const blank = () => ({done:{}, prac:{}, passed:{}, passedOn:{}, best:{}, missed:{}, bookmarks:{}, notes:{}, cap:{}, capDone:{}, ach:{}, placement:-1, xp:0, streak:0, bestStreak:0, lastDay:'', today:{d:'', n:0}, goal:3, name:'', perfect:false, cleared:false, seenNew:false, reminder:''});
+let S = blank();
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) S = Object.assign(blank(), JSON.parse(raw));
+  else { const old = JSON.parse(localStorage.getItem('fsq-v1') || 'null'); if (old) { S.xp = old.xp || 0; S.passed = old.passed || {}; S.placement = old.placement ?? -1; } }
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const dayStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
+const liveStreak = () => (S.lastDay === dayStr() || S.lastDay === yesterday()) ? S.streak : 0;
+const todayN = () => S.today.d === dayStr() ? S.today.n : 0;
+
+const lid = (i, j) => LV[i].id + '-' + j;
+const totalLessons = LV.reduce((s, l) => s + l.lessons.length, 0);
+const doneCount = () => Object.keys(S.done).length;
+const codeCount = () => Object.keys(S.prac).filter(k => { const [lv, j] = k.split('-'); const l = LV.find(x => x.id === lv); return l && l.lessons[j] && l.lessons[j].p.type === 'code'; }).length;
+const lvPct = i => { const l = LV[i], n = l.lessons.length; let d = 0; l.lessons.forEach((_, j) => { if (S.done[lid(i, j)]) d++; if (S.prac[lid(i, j)]) d++; }); d += (S.passed[l.id] ? 3 : 0) + (S.capDone[l.id] ? 3 : 0); return Math.round(d / (2 * n + 6) * 100); };
+const totalPct = () => Math.round(LV.reduce((s, _, i) => s + lvPct(i) * (2 * LV[i].lessons.length + 6), 0) / LV.reduce((s, l) => s + 2 * l.lessons.length + 6, 0));
+const curLevel = () => { let c = -1; LV.forEach((l, i) => { if (S.passed[l.id]) c = i; }); return Math.max(c, S.placement); };
+const lvInfo = c => c < 0 ? {name:'Beginner', emoji:'🌱', color:'#868e96'} : LV[c];
+const nextLesson = () => { const start = Math.min(Math.max(curLevel() + 1, 0), LV.length - 1); for (const from of [start, 0]) for (let i = from; i < LV.length; i++) for (let j = 0; j < LV[i].lessons.length; j++) if (!S.done[lid(i, j)]) return [i, j]; return null; };
+
+/* ---------- feedback: toast, xp, confetti, achievements ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2300); }
+function floatXP(n, el) {
+  const r = el ? el.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0};
+  const d = document.createElement('div'); d.className = 'xpf'; d.textContent = '+' + n + ' XP ⭐';
+  d.style.left = Math.min(r.left + r.width / 2 - 40, innerWidth - 120) + 'px'; d.style.top = r.top - 10 + 'px';
+  document.body.append(d); setTimeout(() => d.remove(), 1200);
+}
+const fx = $('#fx'), ctx = fx.getContext('2d');
+function confetti(big = true) {
+  if (reduce) return;
+  fx.width = innerWidth; fx.height = innerHeight;
+  const cols = ['#2f9e44', '#1971c2', '#e8590c', '#c2255c', '#5f3dc4', '#ffd43b'];
+  const ps = Array.from({length: big ? 160 : 60}, () => ({x: innerWidth / 2, y: innerHeight * 0.35, vx: (Math.random() - .5) * (big ? 15 : 9), vy: Math.random() * -14 - 4, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * 6)], a: Math.random() * 6}));
+  let f = 0;
+  (function tick() { ctx.clearRect(0, 0, fx.width, fx.height); ps.forEach(p => { p.vy += .42; p.x += p.vx; p.y += p.vy; p.a += .2; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore(); }); if (++f < 150) requestAnimationFrame(tick); else ctx.clearRect(0, 0, fx.width, fx.height); })();
+}
+const ACH = [
+  ['first', '👣', 'First step', 'Complete your first lesson', () => doneCount() >= 1],
+  ['coder', '🧑‍💻', 'Code runner', 'Pass a coding exercise', () => codeCount() >= 1],
+  ['ten', '📚', 'Bookworm', 'Complete 10 lessons', () => doneCount() >= 10],
+  ['lab', '🧪', 'Lab rat', 'Pass all 12 coding exercises', () => codeCount() >= 12],
+  ['streak3', '🔥', 'On fire', 'Reach a 3-day streak', () => S.bestStreak >= 3],
+  ['streak7', '🌟', 'Unstoppable', 'Reach a 7-day streak', () => S.bestStreak >= 7],
+  ['perfect', '💯', 'Perfectionist', 'Perfect score in a level quiz', () => S.perfect],
+  ['builder', '🏗️', 'Builder', 'Finish a capstone project', () => Object.keys(S.capDone).length >= 1],
+  ['clean', '🧹', 'Clean slate', 'Fix every mistake in review', () => S.cleared],
+  ['grad', '🎓', 'Graduate', 'Pass all 5 level quizzes', () => LV.every(l => S.passed[l.id])],
+  ['hero', '🏆', 'Full Stack Hero', 'Complete every lesson', () => doneCount() >= totalLessons]
 ];
-
-const KEY='fsq-v1';
-let S={done:{},passed:{},best:{},placement:-1,xp:0};
-try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const $=s=>document.querySelector(s);
-const view=$('#view');
-
-const lvPct=i=>{const l=LV[i];const d=l.lessons.filter((_,j)=>S.done[l.id+'-'+j]).length;return Math.round((d+(S.passed[l.id]?2:0))/(l.lessons.length+2)*100)};
-const totalPct=()=>{let t=0,d=0;LV.forEach(l=>{t+=l.lessons.length+2;d+=l.lessons.filter((_,j)=>S.done[l.id+'-'+j]).length+(S.passed[l.id]?2:0)});return Math.round(d/t*100)};
-const curLevel=()=>{let c=-1;LV.forEach((l,i)=>{if(S.passed[l.id])c=i});return Math.max(c,S.placement)};
-
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
-
-function header(){
-  const p=totalPct(),c=curLevel(),C=2*Math.PI*30;
-  const lvl=c<0?{name:'Beginner',emoji:'🌱',color:'#868e96'}:LV[c];
-  const next=LV[c+1];
-  document.documentElement.style.setProperty('--c',lvl.color);
-  $('#stat').innerHTML=`<svg class="ring" viewBox="0 0 74 74" aria-label="Overall progress ${p}%"><circle class="bg" cx="37" cy="37" r="30"/><circle class="fg" cx="37" cy="37" r="30" transform="rotate(-90 37 37)" stroke-dasharray="${C}" stroke-dashoffset="${C-C*p/100}"/><text x="37" y="43" text-anchor="middle">${p}%</text></svg>
-  <div><small>Current knowledge level</small><b>${lvl.emoji} ${lvl.name}</b><small>${next?'Next goal: '+next.emoji+' '+next.name:'🏆 Top level reached!'}</small><br><span class="xp">⭐ ${S.xp} XP</span></div>`;
-  $('#stations').innerHTML=LV.map((l,i)=>`<button class="st ${S.passed[l.id]?'done':''} ${i===Math.min(c+1,4)?'here':''}" style="--lc:${l.color}" data-act="level" data-i="${i}"><span class="dot" style="position:relative">${l.emoji}</span><span class="txt"><span class="nm">${l.name}</span><br><span class="pc">${lvPct(i)}% complete</span></span></button>`).join('');
-  const fill=$('#railFill'),lastDone=Math.max(c,-1);
-  const w=lastDone<0?0:lastDone/4*100;
-  requestAnimationFrame(()=>{fill.style.width=w+'%';fill.style.setProperty('--h',w+'%')});
+const achQueue = [];
+function checkAch() {
+  for (const [id, em, name] of ACH) if (!S.ach[id] && ACH.find(a => a[0] === id)[4]()) { S.ach[id] = dayStr(); achQueue.push([em, name]); }
+  save(); showAch();
+}
+function showAch() {
+  if (showAch.busy || !achQueue.length) return;
+  showAch.busy = true; const [em, name] = achQueue.shift(); const b = $('#banner');
+  b.innerHTML = '<span>' + em + '</span><div><small>Achievement unlocked!</small><br><b>' + esc(name) + '</b></div>';
+  b.classList.add('show'); confetti(false);
+  setTimeout(() => { b.classList.remove('show'); setTimeout(() => { showAch.busy = false; showAch(); }, 500); }, 2600);
+}
+function act(xp, el) {
+  const d = dayStr();
+  if (S.lastDay !== d) { S.streak = S.lastDay === yesterday() ? S.streak + 1 : 1; S.lastDay = d; S.bestStreak = Math.max(S.bestStreak, S.streak); }
+  if (S.today.d !== d) S.today = {d, n: 0};
+  S.today.n++;
+  S.xp += xp; floatXP(xp, el);
+  if (S.today.n === S.goal) setTimeout(() => { toast('🎯 Daily goal reached! See you tomorrow 🔥'); confetti(false); }, 700);
+  save(); topbar(); checkAch();
 }
 
-function show(html,lc){view.style.setProperty('--lc',lc||'var(--c)');view.innerHTML=html;view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');header()}
+/* ---------- code runner (sandboxed worker with time limit) ---------- */
+function workerMain() {
+  self.onmessage = async e => {
+    const logs = [];
+    const fmt = v => { if (typeof v === 'string') return v; try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (_) { return String(v); } };
+    const mk = kind => (...a) => logs.push([kind, a.map(fmt).join(' ')]);
+    const con = {log: mk('log'), info: mk('log'), table: mk('log'), error: mk('err'), warn: mk('warn')};
+    try {
+      const AF = Object.getPrototypeOf(async function () {}).constructor;
+      const body = e.data.code + '\n;' + (e.data.test ? 'return await (async () => {\n' + e.data.test + '\n})();' : '');
+      const r = await new AF('console', body)(con);
+      self.postMessage({ok: true, logs, r: e.data.test ? r : undefined});
+    } catch (err) { self.postMessage({ok: false, logs, err: (err && err.message) || String(err)}); }
+  };
+}
+let workerURL = null;
+try { workerURL = URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], {type: 'text/javascript'})); } catch (e) {}
+function runCode(code, test) {
+  return new Promise(res => {
+    let w;
+    try { w = new Worker(workerURL); } catch (e) { res({ok: false, logs: [], err: 'The code runner is not available in this browser.'}); return; }
+    const t = setTimeout(() => { w.terminate(); res({ok: false, logs: [], err: '⏱️ Stopped after 3 seconds — is there an infinite loop?'}); }, 3000);
+    w.onmessage = e => { clearTimeout(t); w.terminate(); res(e.data); };
+    w.onerror = e => { e.preventDefault(); clearTimeout(t); w.terminate(); res({ok: false, logs: [], err: e.message || 'Error'}); };
+    w.postMessage({code, test});
+  });
+}
+const renderLogs = r => (r.logs || []).map(([k, t]) => '<div class="' + (k === 'log' ? '' : k) + '">' + esc(t) + '</div>').join('');
 
-function home(){
-  const c=curLevel(),n=LV[Math.min(c+1,4)];
-  show(`<div class="hero" style="--lc:${n.color}"><div class="big">${c<0?'👋':'🔥'}</div><div style="flex:1 1 280px"><h2>${c<0?'Welcome, future developer!':'Keep going — you\'re doing great!'}</h2><p>${c<0?'Five levels take you from Student to Solution Architect. Not sure where to start? Take the 2-minute level check.':'Your next stop is '+n.emoji+' '+n.name+': '+n.tag.toLowerCase()+'.'}</p><div class="row"><button class="btn ghost" data-act="level" data-i="${LV.indexOf(n)}">${n.emoji} Continue ${n.name}</button><button class="btn ghost" data-act="place">🎯 Check my level</button></div></div></div>
-  <h3>🗺️ Your learning path</h3>
-  <div class="grid">${LV.map((l,i)=>`<button class="ls ${S.passed[l.id]?'ok':''}" style="--lc:${l.color}" data-act="level" data-i="${i}"><span class="em">${l.emoji}</span><span><b>Level ${i+1} · ${l.name}</b><small>${l.tag}</small><br><small>📚 ${l.lessons.length} lessons · 📝 quiz · ${lvPct(i)}%</small></span>${S.passed[l.id]?'<span class="tick">🏅</span>':''}</button>`).join('')}</div>
-  <div class="cards3"><div class="cta"><h4>📚 Learn</h4><p>Short lessons with real code you can copy and try.</p></div><div class="cta"><h4>📝 Prove it</h4><p>Score 4 of 5 in a level quiz to earn its badge.</p></div><div class="cta"><h4>📈 Grow</h4><p>Earn XP and watch your level and progress climb.</p></div></div>
-  <div class="row"><button class="btn ghost" data-act="reset">♻️ Reset progress</button></div>`);
+/* ---------- syntax highlight ---------- */
+const KW = 'const|let|var|function|return|if|else|for|of|in|while|async|await|import|export|from|class|new|try|catch|finally|throw|def|with|as|and|or|not|True|False|None|true|false|null|undefined|SELECT|FROM|WHERE|LEFT|INNER|JOIN|ON|GROUP|BY|ORDER|HAVING|LIMIT|CREATE|TABLE|INDEX|INSERT|INTO|VALUES|UPDATE|SET|DELETE|AS|COUNT|SUM|interface|type|resource|query|FROM|RUN|COPY|CMD|WORKDIR|EXPOSE|USER';
+const COM = {slash: /\/\/[^\n]*|\/\*[\s\S]*?\*\//.source, hash: /#[^\n]*/.source, dash: /--[^\n]*/.source};
+const STR = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/.source;
+function hl(code, lang) {
+  if (lang === 'html') return esc(code).replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="tc">$1</span>').replace(/(&lt;\/?)([a-zA-Z][\w-]*)/g, '$1<span class="tk">$2</span>');
+  if (/^(text|markdown|http)$/.test(lang)) return esc(code);
+  const com = /^(bash|python|powershell|yaml|dockerfile|graphql)$/.test(lang) ? COM.hash : lang === 'sql' ? COM.dash : lang === 'hcl' ? COM.hash : COM.slash;
+  const re = new RegExp('(' + com + ')|(' + STR + ')|\\b(\\d+(?:\\.\\d+)?)\\b|\\b(' + KW + ')\\b', 'g');
+  let out = '', last = 0;
+  code.replace(re, (m, c, s, n, k, off) => { out += esc(code.slice(last, off)) + '<span class="' + (c ? 'tc' : s ? 'ts' : n ? 'tn' : 'tk') + '">' + esc(m) + '</span>'; last = off + m.length; return m; });
+  return out + esc(code.slice(last));
 }
 
-function level(i){
-  const l=LV[i];
-  show(`<button class="crumb" data-act="home">← All levels</button>
-  <div class="hero"><div class="big">${l.emoji}</div><div style="flex:1 1 260px"><h2>Level ${i+1}: ${l.name}</h2><p>${l.tag}</p><div class="bar"><i style="width:${lvPct(i)}%"></i></div><p>${lvPct(i)}% complete ${S.passed[l.id]?'· 🏅 Badge earned':''}</p></div></div>
-  <h3>📚 Lessons</h3>
-  <div class="grid">${l.lessons.map((s,j)=>`<button class="ls ${S.done[l.id+'-'+j]?'ok':''}" data-act="lesson" data-i="${i}" data-j="${j}"><span class="em">${s.e}</span><span><b>${j+1}. ${esc(s.t)}</b><small>${esc(s.k[0])}</small></span><span class="tick">${S.done[l.id+'-'+j]?'✅':''}</span></button>`).join('')}</div>
-  <h3>📝 Level quiz</h3>
-  <div class="panel"><p style="margin-top:0">${l.quiz.length} questions · pass with 4 correct to earn the <b>${l.emoji} ${l.name}</b> badge (+50 XP). ${S.best[l.id]!=null?'Best score: <b>'+S.best[l.id]+'/'+l.quiz.length+'</b>':''}</p><button class="btn" data-act="quiz" data-i="${i}">${S.passed[l.id]?'🔄 Retake quiz':'🚀 Start quiz'}</button></div>`,l.color);
-  scrollTo({top:0,behavior:'smooth'});
+/* ---------- navigation ---------- */
+let stack = [['home', []]];
+function go(name, ...args) { stack.push([name, args]); render(); }
+function rep(name, ...args) { stack[stack.length - 1] = [name, args]; render(); }
+function tab(name) { stack = [[name, []]]; render(); }
+function back() { if (stack.length > 1) { stack.pop(); render(); return true; } if (stack[0][0] !== 'home') { tab('home'); return true; } return false; }
+window.fsqBack = back;
+function render() {
+  const [n, a] = stack[stack.length - 1];
+  VIEWS[n](...a);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === stack[0][0]));
+  topbar();
+}
+function show(html, lc) { view.style.setProperty('--lc', lc || lvInfo(curLevel()).color); view.innerHTML = html; view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); scrollTo({top: 0}); }
+function topbar() {
+  const s = liveStreak();
+  $('#cStreak').innerHTML = '<span>🔥</span>' + s; $('#cStreak').classList.toggle('on', s > 0); $('#cStreak').title = s + '-day streak';
+  $('#cXp').innerHTML = '⭐ ' + S.xp;
+  document.documentElement.style.setProperty('--c', lvInfo(curLevel()).color);
+}
+const back$ = label => '<button class="crumb" data-act="back">← ' + label + '</button>';
+
+/* ---------- views ---------- */
+function journey() {
+  const c = curLevel(), here = Math.min(c + 1, LV.length - 1), w = c < 0 ? 0 : c / (LV.length - 1) * 100;
+  setTimeout(() => { const f = $('#railFill'); if (f) { f.style.width = w + '%'; f.style.setProperty('--h', w + '%'); } }, 60);
+  return '<nav class="track" aria-label="Career levels"><div class="rail"><i id="railFill" style="width:0"></i></div><div class="stations">' +
+    LV.map((l, i) => '<button class="st ' + (S.passed[l.id] ? 'done ' : '') + (i === here ? 'here' : '') + '" style="--sc:' + l.color + '" data-act="level" data-i="' + i + '"><span class="dot">' + l.emoji + '</span><span><span class="nm">' + l.name + '</span><br><span class="pc">' + lvPct(i) + '% done</span></span></button>').join('') + '</div></nav>';
+}
+const VIEWS = {
+home() {
+  const c = curLevel(), L = lvInfo(c), p = totalPct(), R = 2 * Math.PI * 40, nx = nextLesson(), tn = todayN();
+  const missed = Object.keys(S.missed).length;
+  const name = S.name ? esc(S.name) : 'learner';
+  const hr = new Date().getHours(), hi = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  show(
+  '<section class="hero" style="--lc:' + L.color + '"><div class="dash"><svg class="ring" viewBox="0 0 96 96" aria-label="Overall ' + p + '%"><circle class="bg" cx="48" cy="48" r="40"/><circle class="fg" id="ringFg" cx="48" cy="48" r="40" transform="rotate(-90 48 48)" stroke-dasharray="' + R + '" stroke-dashoffset="' + R + '"/><text x="48" y="55" text-anchor="middle">' + p + '%</text></svg>' +
+  '<div><p style="margin:0">' + hi + ', ' + name + ' 👋</p><h2>' + L.emoji + ' ' + L.name + '</h2><p style="margin:0">Your current knowledge level' + (LV[c + 1] ? ' · next: ' + LV[c + 1].emoji + ' ' + LV[c + 1].name : ' · 🏆 top level!') + '</p>' +
+  '<div class="hbar"><i style="width:' + Math.min(tn / S.goal, 1) * 100 + '%"></i></div><small>🎯 Daily goal: ' + Math.min(tn, S.goal) + ' / ' + S.goal + ' activities ' + (tn >= S.goal ? '✅' : '') + '</small></div></div>' +
+  '<div class="row">' + (nx ? '<button class="btn w" data-act="lesson" data-i="' + nx[0] + '" data-j="' + nx[1] + '">▶ Continue: ' + LV[nx[0]].lessons[nx[1]].e + ' ' + esc(LV[nx[0]].lessons[nx[1]].t) + '</button>' : '<button class="btn w" data-act="tab" data-t="me">🎓 All lessons done — see certificates</button>') + '</div></section>' +
+  (!S.seenNew ? '<div class="card" style="margin-top:14px"><b>✨ New in version 2.0</b><p class="small mute" style="margin:6px 0 10px">51 lessons · 12 live coding exercises · capstone projects · shuffled 75-question bank · tougher level check · mistake review · search & glossary · bookmarks & notes · streaks, daily goals & achievements · certificates · progress backup.</p><button class="btn ghost" data-act="seenNew">Got it 👍</button></div>' : '') +
+  '<h3>🗺️ Your journey</h3>' + journey() +
+  '<h3>⚡ Quick actions</h3><div class="grid">' +
+  '<button class="tile" data-act="place"><span class="em">🎯</span><span><b>Check my level</b><small>15 questions, easy → hard. Find where to start.</small></span></button>' +
+  '<button class="tile" data-act="review"' + (missed ? '' : ' disabled style="opacity:.6"') + '><span class="em">🔁</span><span><b>Review mistakes</b><small>' + (missed ? missed + ' question' + (missed > 1 ? 's' : '') + ' to fix' : 'No mistakes to review 🎉') + '</small></span></button>' +
+  '<button class="tile" data-act="tab" data-t="code"><span class="em">🧪</span><span><b>Code lab</b><small>Write and run JavaScript right here.</small></span></button>' +
+  '<button class="tile" data-act="tab" data-t="search"><span class="em">📖</span><span><b>Glossary</b><small>' + C.glossary.length + ' key terms explained simply.</small></span></button></div>');
+  setTimeout(() => { const f = $('#ringFg'); if (f) f.style.strokeDashoffset = R - R * p / 100; }, 80);
+},
+learn() {
+  const bm = Object.keys(S.bookmarks);
+  show('<h2>📚 Learn</h2><p class="mute">Five levels. Each has lessons with practice, a capstone project, a quiz and a certificate.</p>' + journey() +
+  '<div class="grid" style="margin-top:14px">' + LV.map((l, i) => '<button class="tile ' + (S.passed[l.id] ? 'ok' : '') + '" style="--lc:' + l.color + '" data-act="level" data-i="' + i + '"><span class="em">' + l.emoji + '</span><span style="flex:1"><b>Level ' + (i + 1) + ' · ' + l.name + '</b><small>' + l.tag + '</small><small>📖 ' + l.lessons.length + ' lessons · 🏗️ project · 📝 quiz</small><div class="pbar"><i style="width:' + lvPct(i) + '%"></i></div></span><span class="st2">' + (S.passed[l.id] ? '🏅' : lvPct(i) + '%') + '</span></button>').join('') + '</div>' +
+  '<h3>🔖 Saved lessons</h3>' + (bm.length ? '<div class="grid">' + bm.map(k => { const [lv, j] = k.split('-'); const i = LV.findIndex(x => x.id === lv); const s = LV[i] && LV[i].lessons[j]; return s ? '<button class="tile" style="--lc:' + LV[i].color + '" data-act="lesson" data-i="' + i + '" data-j="' + j + '"><span class="em">' + s.e + '</span><span><b>' + esc(s.t) + '</b><small>' + LV[i].emoji + ' ' + LV[i].name + (S.notes[k] ? ' · 📝 has notes' : '') + '</small></span></button>' : ''; }).join('') + '</div>' : '<p class="mute">Tap 🔖 on any lesson to save it here.</p>'));
+},
+level(i) {
+  const l = LV[i], cap = l.capstone, ck = (S.cap[l.id] || []).filter(Boolean).length;
+  show(back$('Back') +
+  '<section class="hero"><span class="big">' + l.emoji + '</span><h2>Level ' + (i + 1) + ': ' + l.name + '</h2><p>' + l.tag + '</p><div class="hbar"><i style="width:' + lvPct(i) + '%"></i></div><small>' + lvPct(i) + '% complete' + (S.passed[l.id] ? ' · 🏅 Badge earned' : '') + '</small>' +
+  (S.passed[l.id] ? '<div class="row"><button class="btn w" data-act="cert" data-i="' + i + '">📜 View certificate</button></div>' : '') + '</section>' +
+  '<h3>📖 Lessons</h3><div class="grid">' + l.lessons.map((s, j) => { const id = lid(i, j); return '<button class="tile ' + (S.done[id] && S.prac[id] ? 'ok' : '') + '" data-act="lesson" data-i="' + i + '" data-j="' + j + '"><span class="em">' + s.e + '</span><span><b>' + (j + 1) + '. ' + esc(s.t) + '</b><small>' + (s.p.type === 'code' ? '🧑‍💻 Coding exercise' : '❓ Quick check') + (S.bookmarks[id] ? ' · 🔖' : '') + '</small></span><span class="st2">' + (S.done[id] ? '📖✅' : '') + (S.prac[id] ? ' 🧪✅' : '') + '</span></button>'; }).join('') + '</div>' +
+  '<h3>🏗️ Capstone project</h3><button class="tile ' + (S.capDone[l.id] ? 'ok' : '') + '" data-act="cap" data-i="' + i + '" style="width:100%"><span class="em">' + cap.e + '</span><span style="flex:1"><b>' + esc(cap.t) + '</b><small>' + esc(cap.brief) + '</small><div class="pbar"><i style="width:' + ck / cap.steps.length * 100 + '%"></i></div></span><span class="st2">' + (S.capDone[l.id] ? '✅' : ck + '/' + cap.steps.length) + '</span></button>' +
+  '<h3>📝 Level quiz</h3><div class="card"><p>8 random questions from a bank of ' + l.quiz.length + ', shuffled every time. Score <b>6 / 8</b> to earn the <b>' + l.emoji + ' ' + l.name + '</b> badge and certificate (+50 XP).</p>' + (S.best[l.id] != null ? '<p class="mute">Best score: <b>' + S.best[l.id] + ' / 8</b></p>' : '') + '<button class="btn" data-act="quiz" data-i="' + i + '">' + (S.passed[l.id] ? '🔄 Retake quiz' : '🚀 Start quiz') + '</button></div>', l.color);
+},
+lesson(i, j) {
+  const l = LV[i], s = l.lessons[j], id = lid(i, j), last = j === l.lessons.length - 1, p = s.p;
+  const lab = p.type === 'code'
+    ? '<div class="lab"><h3>🧑‍💻 Your turn — coding exercise ' + (S.prac[id] ? '<span class="tag">✅ Passed</span>' : '<span class="tag">+15 XP</span>') + '</h3><p>' + esc(p.task) + '</p><textarea class="ed" id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor">' + esc(S.notes['code:' + id] || p.starter) + '</textarea><div class="row" style="margin-top:10px"><button class="btn ghost" data-act="run">▶ Run</button><button class="btn" data-act="check" data-i="' + i + '" data-j="' + j + '">✅ Check my code</button><button class="btn ghost" data-act="sol" data-i="' + i + '" data-j="' + j + '" id="solBtn" ' + (S.prac[id] ? '' : 'hidden') + '>💡 Solution</button><button class="btn ghost" data-act="resetCode" data-i="' + i + '" data-j="' + j + '">↺</button></div><div class="out" id="out"><span class="mute">Output appears here. Tap ▶ Run to try your code.</span></div></div>'
+    : '<div class="lab"><h3>❓ Quick check ' + (S.prac[id] ? '<span class="tag">✅ Passed</span>' : '<span class="tag">+5 XP</span>') + '</h3><p class="qq" style="font-size:19px">' + esc(p.q) + '</p><div class="opts">' + p.o.map((o, k) => '<button class="opt" data-act="pmcq" data-i="' + i + '" data-j="' + j + '" data-k="' + k + '"><b>' + 'ABCD'[k] + '</b><span>' + esc(o) + '</span></button>').join('') + '</div><div id="pfb"></div></div>';
+  show(back$(l.emoji + ' ' + l.name) +
+  '<article class="lesson"><div class="qhead"><span>Lesson ' + (j + 1) + ' of ' + l.lessons.length + '</span><button class="chip" data-act="bm" data-i="' + i + '" data-j="' + j + '" style="border:0;cursor:pointer;min-height:36px">' + (S.bookmarks[id] ? '🔖 Saved' : '🔖 Save') + '</button></div>' +
+  '<div class="pbar"><i style="width:' + (j + 1) / l.lessons.length * 100 + '%"></i></div>' +
+  '<div style="margin-top:14px"><span class="em">' + s.e + '</span></div><h2>' + esc(s.t) + '</h2><div class="body">' + s.b.split('\n\n').map(x => '<p>' + esc(x) + '</p>').join('') + '</div>' +
+  '<div class="codebox"><div class="hd"><span>' + s.lang + '</span><span>' + (/^(js)$/.test(s.lang) ? '<button data-act="tryit" data-i="' + i + '" data-j="' + j + '">🧪 Try in Code lab</button> ' : '') + '<button data-act="copy">📋 Copy</button></span></div><pre><code>' + hl(s.c, s.lang) + '</code></pre></div>' +
+  '<h3>💡 Key points</h3><ul class="tips">' + s.k.map(k => '<li>' + esc(k) + '</li>').join('') + '</ul>' + lab +
+  '<h3>📝 My notes</h3><textarea class="note" id="note" data-id="' + id + '" placeholder="Write what you learned in your own words…">' + esc(S.notes[id] || '') + '</textarea>' +
+  '<div class="row">' + (j > 0 ? '<button class="btn ghost" data-act="lessonR" data-i="' + i + '" data-j="' + (j - 1) + '">← Prev</button>' : '') +
+  '<button class="btn" data-act="complete" data-i="' + i + '" data-j="' + j + '">' + (S.done[id] ? (last ? '📝 Go to quiz →' : 'Next lesson →') : '✅ Complete' + (last ? ' & take quiz' : ' & next')) + '</button></div></article>', l.color);
+},
+code() {
+  const snippets = [['👋 Hello', 'const name = "Pankaj";\nconsole.log("Hello, " + name + "! 🚀");'], ['🔁 Loop', 'for (let i = 1; i <= 5; i++) {\n  console.log("⭐".repeat(i));\n}'], ['🗂️ Arrays', 'const sales = [1200, 800, 500, 2300];\nconst big = sales.filter(s => s > 700);\nconst total = big.reduce((a, b) => a + b, 0);\nconsole.log({ big, total, avg: total / big.length });'], ['⏳ Async', 'const wait = (ms) => new Promise(r => setTimeout(r, ms));\n\nasync function main() {\n  console.log("Loading…");\n  await wait(500);\n  console.log("Done ✅");\n}\nmain();'], ['🛟 Errors', 'try {\n  JSON.parse("{bad json}");\n} catch (err) {\n  console.error("Caught:", err.message);\n}']];
+  VIEWS.snips = snippets;
+  show('<h2>🧪 Code lab</h2><p class="mute">Write JavaScript and run it instantly. Your code is saved automatically. Stops after 3 seconds if something loops forever.</p>' +
+  '<div class="row" style="margin:0 0 10px">' + snippets.map((s, k) => '<button class="chip" style="border:0;cursor:pointer;min-height:38px" data-act="snip" data-k="' + k + '">' + s[0] + '</button>').join('') + '</div>' +
+  '<textarea class="ed" id="ed" style="min-height:260px" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor">' + esc(S.notes['playground'] || snippets[0][1]) + '</textarea>' +
+  '<div class="row" style="margin-top:10px"><button class="btn" data-act="run">▶ Run</button><button class="btn ghost" data-act="clearOut">🧹 Clear output</button><button class="btn ghost" data-act="copyEd">📋 Copy code</button></div><div class="out" id="out"><span class="mute">Output appears here.</span></div>');
+},
+search(qv = '') {
+  show('<h2>🔍 Search</h2><input class="in" id="q" type="search" placeholder="Search lessons and glossary — try “API” or “cache”" value="' + esc(qv) + '" autocomplete="off"><div id="res" style="margin-top:14px"></div>');
+  doSearch(qv);
+},
+me() {
+  const ach = ACH.filter(a => S.ach[a[0]]).length;
+  const certs = LV.filter(l => S.passed[l.id]);
+  show('<h2>🏆 My progress</h2>' +
+  '<div class="card"><label for="nm"><b>Your name</b> <span class="mute small">(shown on certificates)</span></label><input class="in" id="nm" value="' + esc(S.name) + '" placeholder="e.g. Pankaj Morajkar" style="margin-top:8px"></div>' +
+  '<h3>📊 Stats</h3><div class="stats">' + [[lvInfo(curLevel()).emoji + ' ' + lvInfo(curLevel()).name, 'Current level'], ['⭐ ' + S.xp, 'XP earned'], ['🔥 ' + liveStreak(), 'Day streak (best ' + S.bestStreak + ')'], ['📖 ' + doneCount() + '/' + totalLessons, 'Lessons done'], ['🧑‍💻 ' + codeCount() + '/12', 'Coding exercises'], ['🏅 ' + certs.length + '/5', 'Badges'], ['🏗️ ' + Object.keys(S.capDone).length + '/5', 'Projects'], ['📈 ' + totalPct() + '%', 'Overall']].map(([b, s]) => '<div><b>' + b + '</b><small>' + s + '</small></div>').join('') + '</div>' +
+  '<h3>🎯 Daily goal</h3><div class="seg">' + [1, 3, 5].map(g => '<button class="' + (S.goal === g ? 'on' : '') + '" data-act="goal" data-k="' + g + '">' + g + ' / day</button>').join('') + '</div><p class="mute small" style="margin-top:8px">Lessons, exercises and quizzes each count as one activity.</p>' +
+  '<h3>⏰ Daily reminder</h3>' + (A && A.setReminder ? '<div class="card"><div class="row" style="margin:0"><input class="in" id="rt" type="time" value="' + (S.reminder || '20:00') + '" style="width:auto"><button class="btn" data-act="remOn">🔔 ' + (S.reminder ? 'Update' : 'Turn on') + '</button>' + (S.reminder ? '<button class="btn ghost" data-act="remOff">🔕 Turn off</button>' : '') + '</div><p class="mute small" style="margin:8px 0 0">' + (S.reminder ? 'Reminder set for ' + S.reminder + ' every day.' : 'Get a nudge every day to keep your streak.') + '</p></div>' : '<p class="mute">Daily reminders are available in the Android app.</p>') +
+  '<h3>🎖️ Achievements (' + ach + '/' + ACH.length + ')</h3><div class="ach">' + ACH.map(a => '<div class="' + (S.ach[a[0]] ? '' : 'lock') + '"><span>' + a[1] + '</span><b>' + a[2] + '</b><small>' + a[3] + '</small></div>').join('') + '</div>' +
+  '<h3>📜 Certificates</h3>' + (certs.length ? '<div class="grid">' + certs.map(l => '<button class="tile" style="--lc:' + l.color + '" data-act="cert" data-i="' + LV.indexOf(l) + '"><span class="em">📜</span><span><b>' + l.emoji + ' ' + l.name + '</b><small>Earned ' + (S.passedOn[l.id] || '') + '</small></span></button>').join('') + '</div>' : '<p class="mute">Pass a level quiz to earn your first certificate.</p>') +
+  '<h3>💾 Backup & restore</h3><div class="card"><p class="small mute">Progress is stored on this device. Copy a backup code to keep it safe or move it to another phone.</p><div class="row" style="margin:0"><button class="btn ghost" data-act="export">📤 Copy backup code</button><button class="btn ghost" data-act="importShow">📥 Restore</button></div><div id="imp" hidden><textarea class="note" id="impTxt" placeholder="Paste your backup code here" style="margin-top:10px"></textarea><button class="btn" data-act="import" style="margin-top:8px">Restore progress</button></div></div>' +
+  '<h3>ℹ️ About</h3><div class="card"><p>Full Stack Quest version ' + VER + '</p><a class="btn ghost" href="' + RELEASES + '" target="_blank" rel="noopener" style="text-decoration:none">⬇️ Check for updates</a> <button class="btn ghost" data-act="reset" style="margin-top:8px">♻️ Reset all progress</button></div>');
+},
+cap(i) {
+  const l = LV[i], c = l.capstone, st = S.cap[l.id] || [];
+  const n = st.filter(Boolean).length;
+  show(back$(l.emoji + ' ' + l.name) + '<section class="hero"><span class="big">' + c.e + '</span><h2>' + esc(c.t) + '</h2><p>' + esc(c.brief) + '</p><div class="hbar"><i style="width:' + n / c.steps.length * 100 + '%"></i></div><small>' + n + ' / ' + c.steps.length + ' steps · +100 XP when finished</small></section>' +
+  '<h3>✅ Steps</h3>' + c.steps.map((s, k) => '<label class="step ' + (st[k] ? 'ck' : '') + '"><input type="checkbox" data-act="capStep" data-i="' + i + '" data-k="' + k + '" ' + (st[k] ? 'checked' : '') + '><span>' + esc(s) + '</span></label>').join('') +
+  '<div class="card" style="margin-top:14px"><b>💡 Tips</b><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>Work in small steps and commit to GitHub after each one.</li><li>Use the lessons and your notes from this level — everything you need is there.</li><li>Add the finished project to your portfolio and CV.</li></ul></div>', l.color);
+},
+cert(i) {
+  const l = LV[i];
+  if (!S.passed[l.id]) return rep('level', i);
+  const name = S.name || 'Your Name';
+  const cid = 'FSQ-' + l.id.slice(0, 3).toUpperCase() + '-' + (Math.abs([...(name + l.id + (S.passedOn[l.id] || ''))].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) % 1e6).toString().padStart(6, '0');
+  show(back$('Back') + '<div class="cert" style="--lc:' + l.color + '"><div class="seal">🏅</div><p class="mute" style="margin:8px 0 0;letter-spacing:.02em">Certificate of achievement</p><p style="margin:14px 0 0">This certifies that</p><div class="nm">' + esc(name) + '</div><p>has completed the</p><div class="lv">' + l.emoji + ' ' + l.name + ' level</div><p class="mute">of the Full Stack Quest learning path · best quiz score ' + (S.best[l.id] || 0) + ' / 8</p><div class="meta"><span>📅 ' + (S.passedOn[l.id] || dayStr()) + '</span><span>🆔 ' + cid + '</span><span>🚀 Full Stack Quest</span></div></div>' +
+  (S.name ? '' : '<p class="mute" style="margin-top:12px">Add your name on the 🏆 Me tab to personalise this certificate.</p>') +
+  '<div class="row"><button class="btn" data-act="shareCert" data-i="' + i + '" style="--lc:' + l.color + '">📤 Share</button><span class="mute small">📸 Tip: take a screenshot to save it as an image.</span></div>', l.color);
+  if (!reduce) setTimeout(() => confetti(false), 300);
+},
+quiz() { askQ(); },
+result() { showResult(); }
+};
+
+/* ---------- search ---------- */
+function doSearch(q) {
+  const res = $('#res'); if (!res) return;
+  q = q.trim().toLowerCase();
+  const mk = t => q ? esc(t).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>') : esc(t);
+  if (!q) { res.innerHTML = '<h3 style="margin-top:0">📖 Glossary</h3><div class="gl">' + C.glossary.slice().sort((a, b) => a[0].localeCompare(b[0])).map(([t, d]) => '<div><b>' + esc(t) + '</b> — ' + esc(d) + '</div>').join('') + '</div>'; return; }
+  const ls = []; LV.forEach((l, i) => l.lessons.forEach((s, j) => { const hay = (s.t + ' ' + s.b + ' ' + s.k.join(' ') + ' ' + s.c).toLowerCase(); if (hay.includes(q)) ls.push([i, j, s.t.toLowerCase().includes(q) ? 0 : 1]); }));
+  ls.sort((a, b) => a[2] - b[2]);
+  const gl = C.glossary.filter(([t, d]) => (t + ' ' + d).toLowerCase().includes(q));
+  res.innerHTML = (ls.length ? '<h3 style="margin-top:0">📚 Lessons (' + ls.length + ')</h3><div class="grid">' + ls.slice(0, 30).map(([i, j]) => { const s = LV[i].lessons[j]; return '<button class="tile" style="--lc:' + LV[i].color + '" data-act="lesson" data-i="' + i + '" data-j="' + j + '"><span class="em">' + s.e + '</span><span><b>' + mk(s.t) + '</b><small>' + LV[i].emoji + ' ' + LV[i].name + '</small></span></button>'; }).join('') + '</div>' : '') +
+    (gl.length ? '<h3>📖 Glossary (' + gl.length + ')</h3><div class="gl">' + gl.map(([t, d]) => '<div><b>' + mk(t) + '</b> — ' + mk(d) + '</div>').join('') + '</div>' : '') +
+    (!ls.length && !gl.length ? '<div class="card" style="text-align:center"><div style="font-size:44px">🤔</div><p>No results for “' + esc(q) + '”. Try a shorter word.</p></div>' : '');
 }
 
-function lesson(i,j){
-  const l=LV[i],s=l.lessons[j],id=l.id+'-'+j,last=j===l.lessons.length-1;
-  show(`<button class="crumb" data-act="level" data-i="${i}">← ${l.emoji} ${l.name}</button>
-  <article class="panel lesson"><div class="qhead"><span>Lesson ${j+1} of ${l.lessons.length}</span><span>${S.done[id]?'✅ Completed':'+10 XP'}</span></div>
-  <div class="qbar"><i style="width:${(j+1)/l.lessons.length*100}%"></i></div>
-  <div style="font-size:52px">${s.e}</div><h2>${esc(s.t)}</h2><p>${esc(s.b)}</p>
-  <div class="codebox"><div class="hd"><span>${s.lang}</span><button data-act="copy">📋 Copy</button></div><pre><code>${esc(s.c)}</code></pre></div>
-  <h3 style="margin-top:8px">💡 Key points</h3><ul class="tips">${s.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
-  <div class="row">${j>0?`<button class="btn ghost" data-act="lesson" data-i="${i}" data-j="${j-1}">← Previous</button>`:''}
-  <button class="btn" data-act="complete" data-i="${i}" data-j="${j}">${S.done[id]?(last?'📝 Go to quiz':'Next lesson →'):'✅ Mark complete'+(last?' & take quiz':' & next')}</button></div></article>`,l.color);
-  scrollTo({top:0,behavior:'smooth'});
+/* ---------- quizzes ---------- */
+let Q = null;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+const shuf = q => { const idx = shuffle(q.o.map((_, k) => k)); return Object.assign({}, q, {o: idx.map(k => q.o[k]), a: idx.indexOf(q.a)}); };
+const qById = id => { const [lv, n] = id.split(':'); const l = LV.find(x => x.id === lv); return l && l.quiz[n] ? Object.assign({id, lvi: LV.indexOf(l)}, l.quiz[n]) : null; };
+function startQuiz(mode, i) {
+  let qs;
+  if (mode === 'level') qs = shuffle(LV[i].quiz.map((q, n) => Object.assign({id: LV[i].id + ':' + n, lvi: i}, q))).slice(0, 8);
+  else if (mode === 'place') qs = C.placement.map(q => Object.assign({lvi: q.lv}, q));
+  else qs = shuffle(Object.keys(S.missed).map(qById).filter(Boolean)).slice(0, 10);
+  if (!qs.length) { toast('🎉 Nothing to review!'); return; }
+  Q = {mode, i, qs: qs.map(shuf), n: 0, score: 0, per: {}, wrong: []};
+  go('quiz');
 }
-
-let Q=null;
-function startQuiz(qs,mode,i){Q={qs,mode,i,n:0,score:0,per:{}};ask()}
-function ask(){
-  const q=Q.qs[Q.n],lc=Q.mode==='place'?LV[q.lv].color:LV[Q.i].color;
-  const title=Q.mode==='place'?'🎯 Level check':LV[Q.i].emoji+' '+LV[Q.i].name+' quiz';
-  show(`<button class="crumb" data-act="${Q.mode==='place'?'home':'level'}" data-i="${Q.i}">← Exit quiz</button>
-  <div class="panel"><div class="qhead"><span>${title}</span><span>Question ${Q.n+1}/${Q.qs.length} · Score ${Q.score}</span></div>
-  <div class="qbar"><i style="width:${Q.n/Q.qs.length*100}%"></i></div>
-  ${Q.mode==='place'?`<p style="margin:0 0 8px;color:var(--mute)">${LV[q.lv].emoji} ${LV[q.lv].name} level question</p>`:''}
-  <p class="qq">${esc(q.q)}</p><div class="opts">${q.o.map((o,k)=>`<button class="opt" data-act="ans" data-k="${k}">${String.fromCharCode(65+k)}. ${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`,lc);
+function askQ() {
+  const q = Q.qs[Q.n], lc = LV[q.lvi].color;
+  const title = Q.mode === 'place' ? '🎯 Level check' : Q.mode === 'review' ? '🔁 Mistake review' : LV[Q.i].emoji + ' ' + LV[Q.i].name + ' quiz';
+  show(back$('Exit') + '<div class="card"><div class="qhead"><span>' + title + '</span><span>' + (Q.n + 1) + ' / ' + Q.qs.length + ' · ✅ ' + Q.score + '</span></div><div class="pbar" style="margin:10px 0 18px"><i style="width:' + Q.n / Q.qs.length * 100 + '%"></i></div>' +
+  (Q.mode !== 'level' ? '<p class="small" style="margin:0 0 8px"><span class="tag">' + LV[q.lvi].emoji + ' ' + LV[q.lvi].name + '</span></p>' : '') +
+  '<p class="qq">' + esc(q.q) + '</p><div class="opts">' + q.o.map((o, k) => '<button class="opt" data-act="ans" data-k="' + k + '"><b>' + 'ABCD'[k] + '</b><span>' + esc(o) + '</span></button>').join('') + '</div><div id="fb"></div></div>', lc);
 }
-function answer(k){
-  const q=Q.qs[Q.n],ok=k===q.a,btns=view.querySelectorAll('.opt');
-  btns.forEach((b,x)=>{b.disabled=true;if(x===q.a)b.classList.add('right');else if(x===k)b.classList.add('wrong')});
-  if(ok){Q.score++;if(Q.mode==='place')Q.per[q.lv]=(Q.per[q.lv]||0)+1}
-  $('#fb').innerHTML=`<div class="why">${ok?'🎉 <b>Correct!</b>':'🤔 <b>Not quite.</b>'} ${esc(q.w)}</div><div class="row"><button class="btn" data-act="next">${Q.n+1<Q.qs.length?'Next question →':'See results 🏁'}</button></div>`;
-  $('#fb button').focus();
+function answer(k) {
+  const q = Q.qs[Q.n], ok = k === q.a;
+  view.querySelectorAll('.opt').forEach((b, x) => { b.disabled = true; if (x === q.a) b.classList.add('right'); else if (x === k) b.classList.add('wrong'); });
+  if (ok) { Q.score++; Q.per[q.lvi] = (Q.per[q.lvi] || 0) + 1; if (q.id && Q.mode === 'review') delete S.missed[q.id]; }
+  else { Q.wrong.push(q); if (q.id) S.missed[q.id] = 1; }
+  save();
+  $('#fb').innerHTML = '<div class="why">' + (ok ? '🎉 <b>Correct!</b> ' : '🤔 <b>Not quite.</b> The answer is <b>' + esc(q.o[q.a]) + '</b>. ') + esc(q.w) + '</div><div class="row"><button class="btn" data-act="nextQ">' + (Q.n + 1 < Q.qs.length ? 'Next question →' : 'See results 🏁') + '</button></div>';
+  $('#fb .btn').focus({preventScroll: true});
+  $('#fb').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'nearest'});
 }
-function finish(){
-  if(Q.mode==='place'){
-    let lvl=-1;for(let i=0;i<LV.length;i++){if((Q.per[i]||0)>=2)lvl=i;else break}
-    S.placement=lvl;save();
-    const L2=lvl<0?{name:'Beginner',emoji:'🌱'}:LV[lvl],start=LV[Math.min(lvl+1,4)];
-    if(lvl>=0)confetti();
-    show(`<div class="panel result"><div class="big">${L2.emoji}</div><h2>Your level: ${L2.name}</h2><p>You scored ${Q.score}/${Q.qs.length}. ${LV.map((l,i)=>l.emoji+' '+(Q.per[i]||0)+'/2').join(' · ')}</p><p>We suggest starting at <b>${start.emoji} ${start.name}</b>.</p><div class="row" style="justify-content:center"><button class="btn" style="--lc:${start.color}" data-act="level" data-i="${LV.indexOf(start)}">Start ${start.name} →</button><button class="btn ghost" data-act="home">🏠 Home</button></div></div>`,start.color);
-    return;
+function finishQuiz() {
+  if (Q.mode === 'level') {
+    const l = LV[Q.i], pass = Q.score >= 6, first = pass && !S.passed[l.id];
+    S.best[l.id] = Math.max(S.best[l.id] || 0, Q.score);
+    if (first) { S.passed[l.id] = 1; S.passedOn[l.id] = dayStr(); }
+    if (Q.score === Q.qs.length) S.perfect = true;
+    Q.res = {pass, first};
+    act(first ? 50 : 10);
+  } else if (Q.mode === 'place') {
+    let lvl = -1; for (let i = 0; i < LV.length; i++) { if ((Q.per[i] || 0) >= 2) lvl = i; else break; }
+    S.placement = lvl; Q.res = {lvl}; save(); checkAch();
+  } else {
+    if (!Object.keys(S.missed).length) S.cleared = true;
+    act(5);
   }
-  const l=LV[Q.i],pass=Q.score>=4,first=pass&&!S.passed[l.id];
-  S.best[l.id]=Math.max(S.best[l.id]||0,Q.score);
-  if(first){S.passed[l.id]=1;S.xp+=50}
-  save();if(pass)confetti();
-  const nx=LV[Q.i+1];
-  show(`<div class="panel result"><div class="big">${pass?'🏅':'💪'}</div><h2>${pass?'Badge earned: '+l.name+'!':'Almost there!'}</h2><p>You scored <b>${Q.score}/${l.quiz.length}</b>. ${pass?(first?'+50 XP ⭐':'Great refresher!'):'You need 4 correct — review the lessons and try again.'}</p>
-  <div class="row" style="justify-content:center">${pass&&nx?`<button class="btn" style="--lc:${nx.color}" data-act="level" data-i="${Q.i+1}">Next: ${nx.emoji} ${nx.name} →</button>`:''}${pass&&!nx?'<p><b>🏆 You completed the whole quest — Solution Architect!</b></p>':''}
-  <button class="btn ghost" data-act="quiz" data-i="${Q.i}">🔄 Retry</button><button class="btn ghost" data-act="level" data-i="${Q.i}">📚 Lessons</button></div></div>`,l.color);
+  rep('result');
+}
+function showResult() {
+  const wrongList = Q.wrong.length ? '<div class="review"><b>📒 Review these:</b>' + Q.wrong.map(q => '<div><b>' + esc(q.q) + '</b><br>✅ ' + esc(q.o[q.a]) + '<br><span class="mute small">' + esc(q.w) + '</span></div>').join('') + '</div>' : '';
+  if (Q.mode === 'level') {
+    const l = LV[Q.i], {pass, first} = Q.res, nx = LV[Q.i + 1];
+    if (pass) confetti();
+    show('<div class="card result"><div class="big">' + (Q.score === 8 ? '💯' : pass ? '🏅' : '💪') + '</div><h2>' + (pass ? (first ? 'Badge earned: ' + l.name + '!' : 'Great refresher!') : 'Almost there!') + '</h2><p>You scored <b>' + Q.score + ' / ' + Q.qs.length + '</b>. ' + (pass ? (first ? '+50 XP ⭐ and a new certificate 📜' : '') : 'You need 6 — your mistakes are saved in 🔁 Review mistakes.') + '</p>' +
+    '<div class="row" style="justify-content:center">' + (pass ? '<button class="btn" data-act="certR" data-i="' + Q.i + '">📜 Certificate</button>' : '') + (pass && nx ? '<button class="btn" style="--lc:' + nx.color + '" data-act="levelR" data-i="' + (Q.i + 1) + '">Next: ' + nx.emoji + ' ' + nx.name + ' →</button>' : '') + '<button class="btn ghost" data-act="quiz" data-i="' + Q.i + '">🔄 Retry</button><button class="btn ghost" data-act="levelR" data-i="' + Q.i + '">📖 Lessons</button></div>' + wrongList + '</div>', l.color);
+  } else if (Q.mode === 'place') {
+    const lvl = Q.res.lvl, L2 = lvInfo(lvl), start = LV[Math.min(lvl + 1, LV.length - 1)];
+    if (lvl >= 0) confetti();
+    show('<div class="card result"><div class="big">' + L2.emoji + '</div><h2>Your level: ' + L2.name + '</h2><p>You scored ' + Q.score + ' / ' + Q.qs.length + '. You need 2 of 3 at a level to move past it.</p><div class="stats" style="text-align:left">' + LV.map((l, i) => '<div><b>' + l.emoji + ' ' + (Q.per[i] || 0) + '/3</b><small>' + l.name + '</small></div>').join('') + '</div><p style="margin-top:14px">We suggest starting at <b>' + start.emoji + ' ' + start.name + '</b>.</p><div class="row" style="justify-content:center"><button class="btn" style="--lc:' + start.color + '" data-act="levelR" data-i="' + LV.indexOf(start) + '">Start ' + start.name + ' →</button><button class="btn ghost" data-act="tab" data-t="home">🏠 Home</button></div>' + wrongList + '</div>', start.color);
+  } else {
+    const left = Object.keys(S.missed).length;
+    if (!left) confetti();
+    show('<div class="card result"><div class="big">' + (left ? '🔁' : '🧹') + '</div><h2>' + (left ? 'Keep going!' : 'All mistakes fixed!') + '</h2><p>You fixed ' + Q.score + ' of ' + Q.qs.length + '. ' + (left ? left + ' still to review.' : '') + '</p><div class="row" style="justify-content:center">' + (left ? '<button class="btn" data-act="review">🔁 Review again</button>' : '') + '<button class="btn ghost" data-act="tab" data-t="home">🏠 Home</button></div>' + wrongList + '</div>');
+  }
 }
 
-let resetArm=false;
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b)return;
-  const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j;
-  if(a!=='reset'&&resetArm){resetArm=false}
-  if(a==='home')home();
-  else if(a==='level')level(i);
-  else if(a==='lesson')lesson(i,j);
-  else if(a==='complete'){
-    const l=LV[i],id=l.id+'-'+j;
-    if(!S.done[id]){S.done[id]=1;S.xp+=10;save();toast('✅ Lesson complete! +10 XP')}
-    if(j<l.lessons.length-1)lesson(i,j+1);else{startQuiz(l.quiz,'level',i)}
-  }
-  else if(a==='quiz')startQuiz(LV[i].quiz,'level',i);
-  else if(a==='place'){const qs=[];LV.forEach((l,x)=>l.quiz.slice(0,2).forEach(q=>qs.push(Object.assign({lv:x},q))));startQuiz(qs,'place',0)}
-  else if(a==='ans')answer(+b.dataset.k);
-  else if(a==='next'){Q.n++;Q.n<Q.qs.length?ask():finish()}
-  else if(a==='copy'){const t=b.closest('.codebox').querySelector('code').textContent;try{navigator.clipboard.writeText(t).then(()=>toast('📋 Code copied!'),()=>toast('Select the code to copy it'))}catch(err){toast('Select the code to copy it')}}
-  else if(a==='reset'){if(!resetArm){resetArm=true;b.textContent='⚠️ Tap again to confirm reset';return}S={done:{},passed:{},best:{},placement:-1,xp:0};save();resetArm=false;toast('♻️ Progress reset');home()}
+/* ---------- events ---------- */
+async function doRun(test) {
+  const ed = $('#ed'), out = $('#out'); if (!ed) return null;
+  out.innerHTML = '<span class="mute">Running… ⏳</span>';
+  const r = await runCode(ed.value, test);
+  out.innerHTML = renderLogs(r) + (r.ok ? '' : '<div class="err">❌ ' + esc(r.err) + '</div>') + (!test && r.ok && !(r.logs || []).length ? '<span class="mute">✔ Ran with no output. Use console.log() to print values.</span>' : '');
+  return r;
+}
+let noteT;
+document.addEventListener('input', e => {
+  if (e.target.id === 'note') { clearTimeout(noteT); const id = e.target.dataset.id, v = e.target.value; noteT = setTimeout(() => { if (v.trim()) S.notes[id] = v; else delete S.notes[id]; save(); }, 400); }
+  if (e.target.id === 'ed') { clearTimeout(noteT); const v = e.target.value, top = stack[stack.length - 1]; noteT = setTimeout(() => { S.notes[top[0] === 'code' ? 'playground' : 'code:' + lid(top[1][0], top[1][1])] = v; save(); }, 400); }
+  if (e.target.id === 'nm') { S.name = e.target.value.trim().slice(0, 60); save(); }
+  if (e.target.id === 'q') { stack[stack.length - 1][1] = [e.target.value]; doSearch(e.target.value); }
 });
-document.addEventListener('keydown',e=>{if(!Q||!view.querySelector('.opt:not(:disabled)'))return;const k='abcd'.indexOf(e.key.toLowerCase());if(k>=0&&k<Q.qs[Q.n].o.length)answer(k)});
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'ed' && e.key === 'Tab') { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', {bubbles: true})); }
+  if (stack[stack.length - 1][0] === 'quiz' && view.querySelector('.opt:not(:disabled)') && !e.target.closest('input,textarea')) { const k = 'abcd'.indexOf(e.key.toLowerCase()); if (k >= 0 && k < Q.qs[Q.n].o.length) answer(k); }
+});
+let resetArm = false;
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab(t.dataset.tab); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, i = +b.dataset.i, j = +b.dataset.j, k = +b.dataset.k;
+  if (a !== 'reset') resetArm = false;
+  switch (a) {
+    case 'back': back(); break;
+    case 'tab': tab(b.dataset.t); break;
+    case 'level': go('level', i); break;
+    case 'levelR': rep('level', i); break;
+    case 'lesson': go('lesson', i, j); break;
+    case 'lessonR': rep('lesson', i, j); break;
+    case 'cap': go('cap', i); break;
+    case 'cert': go('cert', i); break;
+    case 'certR': rep('cert', i); break;
+    case 'quiz': if (stack[stack.length - 1][0] === 'result') stack.pop(); startQuiz('level', i); break;
+    case 'place': startQuiz('place'); break;
+    case 'review': if (stack[stack.length - 1][0] === 'result') stack.pop(); startQuiz('review'); break;
+    case 'ans': answer(k); break;
+    case 'nextQ': Q.n++; if (Q.n < Q.qs.length) askQ(); else finishQuiz(); break;
+    case 'seenNew': S.seenNew = true; save(); render(); break;
+    case 'complete': {
+      const l = LV[i], id = lid(i, j);
+      if (!S.done[id]) { S.done[id] = 1; act(10, b); }
+      if (j < l.lessons.length - 1) setTimeout(() => rep('lesson', i, j + 1), S.done[id] ? 250 : 0);
+      else { rep('level', i); toast('📖 All lessons read — time for the quiz! 🚀'); }
+      break; }
+    case 'bm': { const id = lid(i, j); if (S.bookmarks[id]) delete S.bookmarks[id]; else S.bookmarks[id] = 1; save(); b.textContent = S.bookmarks[id] ? '🔖 Saved' : '🔖 Save'; toast(S.bookmarks[id] ? '🔖 Saved to Learn → Saved lessons' : 'Removed from saved'); break; }
+    case 'pmcq': {
+      const p = LV[i].lessons[j].p, id = lid(i, j), ok = k === p.a;
+      view.querySelectorAll('.lab .opt').forEach((x, n) => { x.disabled = true; if (n === p.a && ok) x.classList.add('right'); else if (n === k && !ok) x.classList.add('wrong'); });
+      $('#pfb').innerHTML = '<div class="why">' + (ok ? '🎉 <b>Correct!</b> ' + esc(p.w) : '🤔 <b>Not quite — try again.</b>') + '</div>' + (ok ? '' : '<button class="btn ghost" data-act="pRetry" style="margin-top:10px">↺ Try again</button>');
+      if (ok && !S.prac[id]) { S.prac[id] = 1; act(5, b); }
+      break; }
+    case 'pRetry': view.querySelectorAll('.lab .opt').forEach(x => { x.disabled = false; x.classList.remove('wrong', 'right'); }); $('#pfb').innerHTML = ''; break;
+    case 'run': doRun(); break;
+    case 'check': {
+      const p = LV[i].lessons[j].p, id = lid(i, j);
+      const r = await doRun(p.test);
+      if (!r) break;
+      const out = $('#out');
+      if (r.ok && r.r === true) {
+        out.innerHTML += '<div class="pass">✅ All tests passed — brilliant!</div>';
+        $('#solBtn').hidden = false;
+        if (!S.prac[id]) { S.prac[id] = 1; act(15, b); confetti(false); }
+      } else {
+        out.innerHTML += '<div class="err">' + (r.ok ? '❌ Not yet — ' + (r.r === false ? 'tests did not pass.' : 'check your return values.') : '') + '</div><div class="warn">💡 Hint: read the message above, fix, and check again.</div>';
+        $('#solBtn').hidden = false;
+      }
+      break; }
+    case 'sol': { const p = LV[i].lessons[j].p; const ed = $('#ed'); ed.value = p.solution; ed.dispatchEvent(new Event('input', {bubbles: true})); toast('💡 Solution loaded — read it, then press Check'); break; }
+    case 'resetCode': { const p = LV[i].lessons[j].p; const ed = $('#ed'); ed.value = p.starter; ed.dispatchEvent(new Event('input', {bubbles: true})); $('#out').innerHTML = '<span class="mute">Reset to the starter code.</span>'; break; }
+    case 'tryit': S.notes['playground'] = LV[i].lessons[j].c; save(); tab('code'); toast('🧪 Code loaded — press ▶ Run'); break;
+    case 'snip': { const ed = $('#ed'); ed.value = VIEWS.snips[k][1]; ed.dispatchEvent(new Event('input', {bubbles: true})); doRun(); break; }
+    case 'clearOut': $('#out').innerHTML = '<span class="mute">Output appears here.</span>'; break;
+    case 'copy': case 'copyEd': {
+      const txt = a === 'copy' ? b.closest('.codebox').querySelector('code').textContent : $('#ed').value;
+      try { await navigator.clipboard.writeText(txt); toast('📋 Copied!'); } catch (err) { toast('Long-press the code to copy it'); }
+      break; }
+    case 'capStep': {
+      const l = LV[i]; S.cap[l.id] = S.cap[l.id] || []; S.cap[l.id][k] = b.checked;
+      b.closest('.step').classList.toggle('ck', b.checked);
+      const n = S.cap[l.id].filter(Boolean).length, tot = l.capstone.steps.length;
+      document.querySelector('.hero .hbar i').style.width = n / tot * 100 + '%';
+      document.querySelector('.hero small').textContent = n + ' / ' + tot + ' steps · +100 XP when finished';
+      if (n === tot && !S.capDone[l.id]) { S.capDone[l.id] = 1; act(100, b); confetti(); toast('🏗️ Project complete! +100 XP'); }
+      save(); break; }
+    case 'goal': S.goal = k; save(); render(); break;
+    case 'remOn': { const v = $('#rt').value || '20:00'; const [h, m] = v.split(':').map(Number); try { A.setReminder(h, m); S.reminder = v; save(); toast('🔔 Reminder set for ' + v); render(); } catch (err) { toast('Could not set reminder'); } break; }
+    case 'remOff': try { A.cancelReminder(); } catch (err) {} S.reminder = ''; save(); toast('🔕 Reminder off'); render(); break;
+    case 'shareCert': {
+      const l = LV[i], txt = '🏅 I completed the ' + l.name + ' level of Full Stack Quest' + (S.name ? ' — ' + S.name : '') + '! Best quiz score ' + (S.best[l.id] || 0) + '/8. 🚀 #FullStack #Learning';
+      if (A && A.shareText) A.shareText(txt); else { try { await navigator.clipboard.writeText(txt); toast('📋 Share text copied'); } catch (err) { toast('Take a screenshot to share 📸'); } }
+      break; }
+    case 'export': {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+      try { await navigator.clipboard.writeText(code); toast('📤 Backup code copied — paste it somewhere safe'); } catch (err) { $('#imp').hidden = false; $('#impTxt').value = code; toast('Select and copy the code below'); }
+      break; }
+    case 'importShow': $('#imp').hidden = !$('#imp').hidden; break;
+    case 'import': {
+      try { const d = JSON.parse(decodeURIComponent(escape(atob($('#impTxt').value.trim())))); if (typeof d !== 'object' || !('xp' in d)) throw 0; S = Object.assign(blank(), d); save(); toast('✅ Progress restored'); tab('home'); }
+      catch (err) { toast('❌ That backup code is not valid'); }
+      break; }
+    case 'reset': if (!resetArm) { resetArm = true; b.textContent = '⚠️ Tap again to erase everything'; break; } S = blank(); S.seenNew = true; save(); resetArm = false; toast('♻️ Progress reset'); tab('home'); break;
+  }
+});
 
-const fx=$('#fx'),ctx=fx.getContext('2d');
-function confetti(){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  fx.width=innerWidth;fx.height=innerHeight;
-  const cols=['#2f9e44','#1971c2','#e8590c','#c2255c','#5f3dc4','#ffd43b'];
-  const ps=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*0.35,vx:(Math.random()-.5)*14,vy:Math.random()*-14-4,r:Math.random()*6+4,c:cols[Math.floor(Math.random()*6)],a:Math.random()*6}));
-  let f=0;
-  (function tick(){ctx.clearRect(0,0,fx.width,fx.height);ps.forEach(p=>{p.vy+=.4;p.x+=p.vx;p.y+=p.vy;p.a+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore()});if(++f<150)requestAnimationFrame(tick);else ctx.clearRect(0,0,fx.width,fx.height)})();
-}
-
-home();
-window.fsqBack=()=>{if(view.querySelector('.crumb')){view.querySelector('.crumb').click();return true}return false};
+/* ---------- start ---------- */
+render();
+setTimeout(() => $('#splash').classList.add('gone'), reduce ? 0 : 1300);
 }
 </script>
 </body>
