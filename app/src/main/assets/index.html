@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full Stack Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly game-like coach, encouraging, clear
+   IDEA: a quest map — five career milestones you travel, earning badges
+   PICTURE: the journey track with five level stations and your marker on it
+   COLOUR and TYPE: white/ink ground, each level owns one colour; Outfit + JetBrains Mono
+   LAYOUT: header with level + progress ring, journey track, then level/lesson/quiz views */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121117);--card:light-dark(#f5f4f8,#1d1c24);--ink:light-dark(#17161c,#f1f0f5);--mute:light-dark(#5d5b66,#a9a6b4);--line:light-dark(#e4e2ea,#2e2c38);--code:light-dark(#1b1a22,#0b0a0f);--ok:#2f9e44;--bad:#e03131;--c:#1971c2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:22px 0 8px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.brand{flex:1 1 260px}
+.brand h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.brand p{margin:6px 0 0;color:var(--mute)}
+.stat{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:12px 16px}
+.ring{width:74px;height:74px;flex:none}
+.ring circle{fill:none;stroke-width:9}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--c);stroke-linecap:round;transition:stroke-dashoffset 1s ease,stroke .4s}
+.ring text{font:800 17px Outfit;fill:var(--ink)}
+.stat b{display:block;font-size:19px}.stat small{color:var(--mute);font-size:14px}
+.xp{display:inline-block;background:#ffd43b;color:#3d2c00;border-radius:99px;padding:1px 10px;font-weight:700;font-size:14px;margin-top:4px}
+/* journey */
+.track{position:relative;margin:18px 0 8px;padding:6px 0 4px}
+.rail{position:absolute;left:10%;right:10%;top:44px;height:8px;border-radius:9px;background:var(--line)}
+.rail i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2f9e44,#1971c2,#e8590c,#c2255c,#5f3dc4);width:0;transition:width 1.2s ease}
+.stations{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.st{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px;border-radius:16px;min-height:44px}
+.st .dot{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:var(--bg);border:5px solid var(--lc);box-shadow:0 6px 0 color-mix(in srgb,var(--lc) 35%,transparent);transition:transform .25s}
+.st:hover .dot,.st:focus-visible .dot{transform:translateY(-4px) scale(1.05)}
+.st.here .dot{animation:bob 1.8s ease-in-out infinite;background:var(--lc)}
+.st.done .dot::after{content:"✅";position:absolute;font-size:20px;transform:translate(26px,26px)}
+.st .nm{font-weight:700;font-size:15px;text-align:center;line-height:1.2}
+.st .pc{font-size:13px;color:var(--mute)}
+.st:focus-visible{outline:3px solid var(--lc);outline-offset:2px}
+@keyframes bob{50%{transform:translateY(-8px)}}
+/* views */
+main{padding:10px 0 60px}
+.enter{animation:in .45s ease both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.panel{background:var(--card);border-radius:24px;padding:clamp(18px,3vw,32px)}
+.hero{border-radius:24px;padding:clamp(20px,3vw,34px);background:var(--lc);color:#fff;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.hero .big{font-size:64px;line-height:1}
+.hero h2{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05}
+.hero p{margin:6px 0 0;opacity:.92;max-width:60ch}
+.hero .bar{height:10px;border-radius:9px;background:rgba(255,255,255,.3);margin-top:12px;max-width:360px}
+.hero .bar i{display:block;height:100%;border-radius:9px;background:#fff;transition:width .8s}
+h3{font-size:22px;margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.ls{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:18px;padding:16px;display:flex;gap:12px;align-items:flex-start;border:2px solid transparent;transition:transform .2s,border-color .2s;min-height:44px}
+.ls:hover,.ls:focus-visible{transform:translateY(-3px);border-color:var(--lc)}
+.ls .em{font-size:30px;line-height:1}
+.ls b{display:block}.ls small{color:var(--mute)}
+.ls.ok{border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.tick{margin-left:auto;font-size:18px}
+.btn{font:600 16px Outfit,sans-serif;border:0;border-radius:14px;padding:12px 20px;min-height:44px;cursor:pointer;background:var(--lc,var(--c));color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--lc,var(--c)) 55%,#000);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.crumb{all:unset;cursor:pointer;color:var(--mute);font-weight:600;padding:10px 0;display:inline-block}
+.crumb:hover{color:var(--ink)}
+.lesson h2{font-size:clamp(28px,4vw,38px);line-height:1.1;margin:4px 0 10px}
+.lesson p{max-width:68ch;font-size:17px}
+.codebox{position:relative;background:var(--code);color:#e9e7f2;border-radius:16px;margin:16px 0;overflow:hidden}
+.codebox .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(255,255,255,.06);font:600 13px JetBrains Mono,monospace;color:#b5b2c4}
+.codebox button{font:600 13px Outfit;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:32px}
+pre{margin:0;padding:16px;overflow-x:auto;font:14px/1.6 JetBrains Mono,monospace}
+.tips{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.tips li{background:var(--bg);border-radius:12px;padding:10px 14px;border-left:5px solid var(--lc)}
+.qhead{display:flex;justify-content:space-between;color:var(--mute);font-weight:600;flex-wrap:wrap;gap:8px}
+.qbar{height:8px;border-radius:9px;background:var(--line);margin:10px 0 18px}.qbar i{display:block;height:100%;border-radius:9px;background:var(--lc);transition:width .4s}
+.qq{font-size:clamp(20px,3vw,26px);font-weight:700;line-height:1.25;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt{font:500 16px Outfit;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:48px;transition:border-color .2s,transform .15s}
+.opt:hover:not(:disabled){border-color:var(--lc);transform:translateX(4px)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg));animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.why{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.result{text-align:center}.result .big{font-size:80px;animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}}
+.result h2{font-size:clamp(28px,4vw,40px);margin:6px 0}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.cta{border-radius:20px;padding:18px;background:var(--card)}
+.cta h4{margin:0 0 4px;font-size:19px}.cta p{margin:0 0 12px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:600;transition:transform .35s;z-index:20}
+.toast.show{transform:translate(-50%,0)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+footer{color:var(--mute);font-size:14px;padding:0 0 30px}
+@media(max-width:640px){
+ .rail{left:auto;right:auto;top:0;bottom:0;left:37px;width:8px;height:auto}
+ .rail i{width:100%!important;height:var(--h,0%);background:linear-gradient(180deg,#2f9e44,#1971c2,#e8590c,#c2255c,#5f3dc4);transition:height 1.2s}
+ .stations{grid-template-columns:1fr;gap:6px}
+ .st{flex-direction:row;justify-content:flex-start;gap:14px}
+ .st .dot{width:66px;height:66px;font-size:28px}
+ .st .txt{text-align:left}.st .nm{text-align:left}
+ .st.done .dot::after{transform:translate(22px,22px)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <h1>🚀 Full Stack Quest</h1>
+    <p>Learn full stack development & scripting — from your first HTML tag to designing whole systems.</p>
+  </div>
+  <div class="stat" id="stat"></div>
+</header>
+<nav class="track" aria-label="Career levels">
+  <div class="rail"><i id="railFill"></i></div>
+  <div class="stations" id="stations"></div>
+</nav>
+<main id="view"></main>
+<footer>Your progress is saved in this browser. 💾 Lessons are short on purpose — practise each code sample yourself.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const LV=[
+{id:'student',name:'Student',emoji:'🎒',color:'#2f9e44',tag:'Foundations of the web and programming',
+lessons:[
+{e:'🧱',t:'HTML: the skeleton',b:'HTML describes the structure of a page using tags. Every page has a head (information about the page) and a body (what users see). Use meaningful tags like header, nav, main and button so browsers and screen readers understand your page.',lang:'html',c:'<!DOCTYPE html>\n<html>\n  <head><title>My first page</title></head>\n  <body>\n    <h1>Hello, world! 👋</h1>\n    <p>I am learning <strong>full stack</strong>.</p>\n    <button id="hi">Say hi</button>\n  </body>\n</html>',k:['Tags open and close: <p> … </p>','Use semantic tags (main, nav, article)','Every image needs an alt text']},
+{e:'🎨',t:'CSS: style & layout',b:'CSS controls colours, spacing and layout. A selector picks elements and declarations style them. Flexbox lays things out in a row or column; Grid handles two-dimensional layouts.',lang:'css',c:'body { font-family: sans-serif; margin: 0; }\n\n.card {\n  padding: 16px;\n  border-radius: 12px;\n  background: #f1f3f5;\n}\n\n.row {\n  display: flex;\n  gap: 12px;\n  justify-content: space-between;\n}',k:['Box model: content, padding, border, margin','Flexbox for 1-D, Grid for 2-D layouts','Media queries make pages responsive']},
+{e:'📦',t:'JavaScript: variables & types',b:'JavaScript makes pages interactive. Store values in variables: use const by default and let when the value changes. Common types are string, number, boolean, array, object, null and undefined.',lang:'js',c:'const name = "Pankaj";     // string\nlet score = 0;             // number\nconst isReady = true;      // boolean\nconst skills = ["HTML", "CSS"];   // array\nconst user = { name: name, level: 1 }; // object\n\nscore = score + 10;\nconsole.log(name, score, typeof isReady);',k:['Prefer const, use let when reassigning','Avoid var in modern code','typeof tells you a value\'s type']},
+{e:'🔁',t:'Conditions & loops',b:'Programs make decisions with if/else and repeat work with loops. Use === for comparison because it checks both value and type.',lang:'js',c:'const marks = 72;\n\nif (marks >= 90) {\n  console.log("Grade A 🏆");\n} else if (marks >= 60) {\n  console.log("Grade B 👍");\n} else {\n  console.log("Keep practising 💪");\n}\n\nfor (let i = 1; i <= 3; i++) {\n  console.log("Round", i);\n}',k:['=== is strict equality, == converts types','for, while and for...of are common loops','Avoid infinite loops — always change the condition']},
+{e:'🧩',t:'Functions',b:'A function is a reusable block of code that takes inputs (parameters) and returns an output. Arrow functions are a shorter way to write them.',lang:'js',c:'function add(a, b) {\n  return a + b;\n}\n\nconst square = (n) => n * n;\n\nconsole.log(add(2, 3));   // 5\nconsole.log(square(4));   // 16',k:['One function = one job','return sends a value back','Arrow functions: (x) => x * 2']},
+{e:'🌳',t:'Git basics',b:'Git tracks changes to your code so you can go back in time and collaborate. You stage changes, commit them with a message and push them to a remote such as GitHub.',lang:'bash',c:'git init                  # start tracking a folder\ngit status                # what changed?\ngit add .                 # stage all changes\ngit commit -m "Add home page"\ngit branch feature-login  # create a branch\ngit switch feature-login\ngit push origin feature-login',k:['Commit small, commit often','Write clear commit messages','Use branches for new features']}
+],
+quiz:[
+{q:'Which keyword should you use by default for a variable that will not be reassigned?',o:['var','let','const','static'],a:2,w:'const prevents reassignment and makes intent clear.'},
+{q:'What does CSS Flexbox mainly help with?',o:['Storing data','Laying out items in a row or column','Sending HTTP requests','Version control'],a:1,w:'Flexbox is a one-dimensional layout system.'},
+{q:'What is the result of 5 === "5" in JavaScript?',o:['true','false','error','undefined'],a:1,w:'=== compares type too: number vs string is false.'},
+{q:'Which Git command saves staged changes with a message?',o:['git push','git add','git commit -m','git clone'],a:2,w:'git commit -m "message" records a snapshot.'},
+{q:'Which HTML tag is best for a clickable action?',o:['<div>','<button>','<span>','<b>'],a:1,w:'<button> is keyboard- and screen-reader-friendly by default.'}
+]},
+{id:'analyst',name:'Analyst',emoji:'📊',color:'#1971c2',tag:'Data, the DOM, APIs and everyday scripting',
+lessons:[
+{e:'🖱️',t:'DOM & events',b:'The DOM is the browser\'s live tree of your page. JavaScript can find elements, change them and react to user events like clicks and typing.',lang:'js',c:'const btn = document.querySelector("#hi");\nconst out = document.querySelector("#out");\n\nbtn.addEventListener("click", () => {\n  out.textContent = "Hi there! 🎉";\n  out.classList.add("highlight");\n});',k:['querySelector finds elements','addEventListener reacts to events','Use textContent, not innerHTML, for user text']},
+{e:'🗂️',t:'Arrays & objects power tools',b:'map transforms every item, filter keeps matching items, and reduce combines items into one value. These three handle most everyday data work.',lang:'js',c:'const sales = [\n  { region: "West", amount: 1200 },\n  { region: "East", amount: 800 },\n  { region: "West", amount: 500 }\n];\n\nconst west = sales.filter(s => s.region === "West");\nconst amounts = west.map(s => s.amount);\nconst total = amounts.reduce((sum, a) => sum + a, 0);\n\nconsole.log(total); // 1700',k:['map → same length, new values','filter → fewer items','reduce → one result']},
+{e:'⏳',t:'Async JavaScript',b:'Some work takes time, such as network calls. Promises represent a future value, and async/await lets you write that code as if it ran top to bottom. Always handle errors with try/catch.',lang:'js',c:'async function loadUsers() {\n  try {\n    const res = await fetch("https://api.example.com/users");\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    const users = await res.json();\n    console.log(users.length, "users loaded");\n  } catch (err) {\n    console.error("Failed:", err.message);\n  }\n}',k:['await only works inside async functions','Check res.ok — fetch does not throw on 404','Promise.all runs tasks in parallel']},
+{e:'🔌',t:'JSON & REST APIs',b:'APIs let programs talk to each other. REST APIs use HTTP methods on URLs: GET reads, POST creates, PUT/PATCH updates, DELETE removes. Data usually travels as JSON.',lang:'http',c:'GET    /api/orders        → list orders\nGET    /api/orders/42     → one order\nPOST   /api/orders        → create order\nPATCH  /api/orders/42     → update part of it\nDELETE /api/orders/42     → delete it\n\n{ "id": 42, "item": "Laptop", "qty": 1 }',k:['Status 2xx success, 4xx client error, 5xx server error','JSON.parse / JSON.stringify convert data','Nouns in URLs, verbs in methods']},
+{e:'🐚',t:'Bash scripting',b:'Shell scripts automate repetitive tasks: renaming files, backing up folders, running builds. Start with a shebang line, use variables, and loop over files.',lang:'bash',c:'#!/usr/bin/env bash\nset -euo pipefail   # stop on errors\n\nBACKUP_DIR="backup_$(date +%Y%m%d)"\nmkdir -p "$BACKUP_DIR"\n\nfor f in *.csv; do\n  echo "Copying $f"\n  cp "$f" "$BACKUP_DIR/"\ndone\necho "Done ✅"',k:['chmod +x script.sh to make it runnable','Quote variables: "$f"','set -euo pipefail catches mistakes early']},
+{e:'🗃️',t:'SQL basics',b:'SQL asks questions of relational databases. SELECT picks columns, WHERE filters rows, GROUP BY summarises, and ORDER BY sorts.',lang:'sql',c:'SELECT region,\n       SUM(amount) AS total_sales,\n       COUNT(*)    AS orders\nFROM   sales\nWHERE  order_date >= \'2026-01-01\'\nGROUP  BY region\nHAVING SUM(amount) > 1000\nORDER  BY total_sales DESC;',k:['WHERE filters rows, HAVING filters groups','Aggregate: SUM, COUNT, AVG, MIN, MAX','Always test UPDATE/DELETE with a SELECT first']}
+],
+quiz:[
+{q:'Which array method returns only the items that match a condition?',o:['map','filter','reduce','forEach'],a:1,w:'filter keeps items for which the callback returns true.'},
+{q:'Which HTTP method is normally used to create a new resource?',o:['GET','POST','DELETE','HEAD'],a:1,w:'POST creates; GET only reads.'},
+{q:'In SQL, which clause filters grouped results?',o:['WHERE','ORDER BY','HAVING','LIMIT'],a:2,w:'HAVING runs after GROUP BY; WHERE runs before.'},
+{q:'Does fetch() throw an error on a 404 response?',o:['Yes, always','No — you must check res.ok','Only in Chrome','Only with POST'],a:1,w:'fetch only rejects on network failure; check res.ok yourself.'},
+{q:'What does "set -e" do in a Bash script?',o:['Enables colours','Exits when a command fails','Edits a file','Exports variables'],a:1,w:'-e stops the script at the first failing command.'}
+]},
+{id:'specialist',name:'Specialist',emoji:'🛠️',color:'#e8590c',tag:'Build real full stack apps end to end',
+lessons:[
+{e:'🟩',t:'Node.js & npm',b:'Node.js runs JavaScript on the server. npm installs packages and runs scripts defined in package.json. Keep secrets in environment variables, never in code.',lang:'bash',c:'npm init -y\nnpm install express dotenv\nnpm install --save-dev nodemon jest\n\n# package.json scripts\n#  "dev":  "nodemon server.js"\n#  "test": "jest"\n\nnpm run dev',k:['package-lock.json pins exact versions','dependencies vs devDependencies','process.env holds configuration']},
+{e:'🚏',t:'Build a REST API with Express',b:'Express maps URLs to handler functions. Middleware runs before handlers for things like JSON parsing, logging and authentication. Validate input and return proper status codes.',lang:'js',c:'const express = require("express");\nconst app = express();\napp.use(express.json());\n\nconst todos = [];\n\napp.get("/api/todos", (req, res) => res.json(todos));\n\napp.post("/api/todos", (req, res) => {\n  if (!req.body.title) return res.status(400).json({ error: "title required" });\n  const todo = { id: todos.length + 1, title: req.body.title };\n  todos.push(todo);\n  res.status(201).json(todo);\n});\n\napp.listen(3000, () => console.log("API on :3000"));',k:['Middleware = (req, res, next) => {}','201 Created for successful POST','Validate every input from the client']},
+{e:'🐘',t:'Databases: joins & indexes',b:'Real apps keep data in a database such as PostgreSQL. Tables relate through keys, joins combine them, and indexes make lookups fast. Always use parameterised queries.',lang:'sql',c:'CREATE TABLE customers (id SERIAL PRIMARY KEY, name TEXT);\nCREATE TABLE orders (\n  id SERIAL PRIMARY KEY,\n  customer_id INT REFERENCES customers(id),\n  total NUMERIC\n);\nCREATE INDEX idx_orders_customer ON orders(customer_id);\n\nSELECT c.name, SUM(o.total) AS spent\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nGROUP BY c.name;',k:['Primary key = unique row id','Foreign key links tables','Index the columns you filter and join on']},
+{e:'⚛️',t:'React components & state',b:'React builds UIs from components — functions that return markup. State holds data that changes; when state updates, React re-renders the component.',lang:'jsx',c:'import { useState } from "react";\n\nexport default function Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <div className="card">\n      <p>Clicked {count} times</p>\n      <button onClick={() => setCount(count + 1)}>Click me 👆</button>\n    </div>\n  );\n}',k:['Props flow down, events flow up','Never mutate state directly','useEffect for side effects like fetching']},
+{e:'🔐',t:'Authentication',b:'Store passwords only as slow hashes (bcrypt or argon2). After login, identify the user with a session cookie or a signed token (JWT). Protect routes with middleware that checks it.',lang:'js',c:'const bcrypt = require("bcrypt");\nconst jwt = require("jsonwebtoken");\n\nasync function login(email, password, user) {\n  const ok = await bcrypt.compare(password, user.passwordHash);\n  if (!ok) throw new Error("Invalid credentials");\n  return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: "1h" });\n}',k:['Never store plain-text passwords','Use HttpOnly, Secure cookies','Short-lived tokens + refresh tokens']},
+{e:'🧪',t:'Automated testing',b:'Tests prove your code works and stays working. Unit tests check small functions, integration tests check parts working together, and end-to-end tests drive the real app.',lang:'js',c:'// sum.test.js\nconst add = (a, b) => a + b;\n\ntest("adds two numbers", () => {\n  expect(add(2, 3)).toBe(5);\n});\n\ntest("handles negatives", () => {\n  expect(add(-2, -3)).toBe(-5);\n});',k:['Testing pyramid: many unit, few E2E','Arrange → Act → Assert','Run tests on every commit']}
+],
+quiz:[
+{q:'Which status code best fits a successful POST that created a record?',o:['200 OK','201 Created','204 No Content','302 Found'],a:1,w:'201 Created signals a new resource was made.'},
+{q:'How should passwords be stored?',o:['Plain text','Base64 encoded','Hashed with bcrypt/argon2','Encrypted in localStorage'],a:2,w:'Slow, salted hashes protect passwords if the DB leaks.'},
+{q:'In React, what happens when state changes?',o:['Nothing until refresh','The component re-renders','The server restarts','The DOM is deleted'],a:1,w:'Updating state triggers a re-render.'},
+{q:'Why add an index to a database column?',o:['To encrypt it','To speed up lookups on it','To make it unique always','To back it up'],a:1,w:'Indexes speed reads on filtered/joined columns.'},
+{q:'What is Express middleware?',o:['A database','A function that runs between request and response','A CSS library','A test runner'],a:1,w:'Middleware (req, res, next) can inspect or change requests.'}
+]},
+{id:'consultant',name:'Consultant',emoji:'💼',color:'#c2255c',tag:'Quality, security, delivery and client impact',
+lessons:[
+{e:'🔷',t:'TypeScript',b:'TypeScript adds types to JavaScript so many bugs are caught before code runs. Describe your data with interfaces and let the editor guide you.',lang:'ts',c:'interface Invoice {\n  id: number;\n  customer: string;\n  amount: number;\n  paid?: boolean;  // optional\n}\n\nfunction totalDue(items: Invoice[]): number {\n  return items\n    .filter(i => !i.paid)\n    .reduce((sum, i) => sum + i.amount, 0);\n}',k:['Types document your intent','Avoid any — use unknown if unsure','Turn on "strict" in tsconfig']},
+{e:'🛡️',t:'Web security (OWASP)',b:'The most common attacks are injection, cross-site scripting (XSS) and broken access control. Defend with parameterised queries, output escaping, and checking permissions on the server for every request.',lang:'js',c:'// ❌ SQL injection risk\ndb.query("SELECT * FROM users WHERE email = \'" + email + "\'");\n\n// ✅ Parameterised query\ndb.query("SELECT * FROM users WHERE email = $1", [email]);\n\n// ✅ Escape user text in the UI\nel.textContent = userComment;',k:['Never trust client input','Least privilege for users and services','Keep dependencies patched']},
+{e:'⚡',t:'Performance & caching',b:'Measure before optimising. Cache expensive results (in memory, Redis, or a CDN), paginate large lists, and avoid N+1 database queries.',lang:'js',c:'const cache = new Map();\n\nasync function getRates(currency) {\n  const hit = cache.get(currency);\n  if (hit && Date.now() - hit.time < 60000) return hit.data;\n  const data = await fetchRates(currency);\n  cache.set(currency, { data, time: Date.now() });\n  return data;\n}',k:['Profile first, then optimise','Cache with an expiry (TTL)','Paginate: LIMIT + OFFSET or cursors']},
+{e:'🐳',t:'Docker & CI/CD',b:'Docker packages your app with everything it needs so it runs the same everywhere. A CI/CD pipeline builds, tests and deploys automatically on every change.',lang:'dockerfile',c:'FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nEXPOSE 3000\nCMD ["node", "server.js"]\n\n# CI pipeline: install → lint → test → build image → deploy',k:['Image = recipe, container = running copy','Small base images, no secrets inside','Pipeline fails fast on failing tests']},
+{e:'🐍',t:'Python automation',b:'Python is the go-to scripting language for data and automation — reading reports, calling APIs, and producing outputs for clients.',lang:'python',c:'import csv\nfrom collections import defaultdict\n\ntotals = defaultdict(float)\nwith open("sales.csv") as f:\n    for row in csv.DictReader(f):\n        totals[row["region"]] += float(row["amount"])\n\nfor region, amount in sorted(totals.items()):\n    print(f"{region:10} {amount:>10,.2f}")',k:['Use virtual environments (venv)','pandas for heavy data work','Schedule scripts with cron or a scheduler']},
+{e:'🤝',t:'Requirements, estimates & reviews',b:'A consultant turns business needs into working software. Write clear user stories with acceptance criteria, estimate with ranges, and run code reviews that focus on correctness, security and readability.',lang:'text',c:'User story:\n  As a finance manager\n  I want to export monthly costs to Excel\n  So that I can share them with leadership\n\nAcceptance criteria:\n  ✅ Export includes all cost centres\n  ✅ File downloads in under 5 seconds\n  ✅ Only managers can export',k:['Clarify the "why" before the "how"','Estimate as a range, state assumptions','Review code kindly and specifically']}
+],
+quiz:[
+{q:'What is the best defence against SQL injection?',o:['Hiding the database','Parameterised queries','Using HTTPS','Minifying code'],a:1,w:'Parameters keep data separate from SQL commands.'},
+{q:'What should you do before optimising performance?',o:['Rewrite in another language','Measure and profile','Add more servers','Remove tests'],a:1,w:'Measure first so you fix the real bottleneck.'},
+{q:'In Docker, what is an image?',o:['A running process','A packaged recipe/template for containers','A screenshot','A database'],a:1,w:'Containers are running instances of images.'},
+{q:'Which TypeScript type is safer than "any" when the type is unknown?',o:['never','object','unknown','void'],a:2,w:'unknown forces you to check the type before using it.'},
+{q:'Good acceptance criteria are…',o:['Vague so devs can decide','Testable and specific','Written after release','Only about UI colours'],a:1,w:'Testable criteria make "done" clear for everyone.'}
+]},
+{id:'architect',name:'Solution Architect',emoji:'🏛️',color:'#5f3dc4',tag:'Design systems that scale, survive and evolve',
+lessons:[
+{e:'🧭',t:'Monolith vs microservices',b:'A monolith is one deployable app — simple to build and run. Microservices split the system into independently deployable services — flexible but operationally complex. Many teams start with a modular monolith.',lang:'text',c:'Modular monolith           Microservices\n────────────────           ─────────────\n1 deploy                   many deploys\nshared DB (by module)      DB per service\nsimple debugging           distributed tracing needed\nfast for small teams       scales many teams',k:['Choose by team size and change rate','Split along business boundaries','Avoid a "distributed monolith"']},
+{e:'📈',t:'Scalability & availability',b:'Scale vertically (bigger machine) or horizontally (more machines behind a load balancer). Keep app servers stateless, replicate databases, and know the CAP trade-off between consistency and availability during network partitions.',lang:'text',c:'Users → CDN → Load balancer → [App] [App] [App]\n                                 │\n                     Cache (Redis) + Primary DB → Read replicas\n\nAvailability targets:\n  99.9%  ≈ 8.8 hours downtime / year\n  99.99% ≈ 53 minutes downtime / year',k:['Stateless services scale easily','Remove single points of failure','Design for failure: retries, timeouts']},
+{e:'📨',t:'Queues & event-driven design',b:'Message queues decouple services: producers publish events, consumers process them at their own pace. This smooths traffic spikes and lets new features subscribe without changing the producer.',lang:'text',c:'OrderService ──"OrderPlaced"──▶ [ Queue / Kafka ]\n                                  ├─▶ BillingService\n                                  ├─▶ EmailService\n                                  └─▶ AnalyticsService\n\nRules: idempotent consumers, dead-letter queue, retries with backoff',k:['Async = resilient but eventually consistent','Make consumers idempotent','Use dead-letter queues for failures']},
+{e:'☁️',t:'Cloud & Infrastructure as Code',b:'Cloud platforms provide compute, storage and managed services on demand. Infrastructure as Code (e.g. Terraform) describes environments in version-controlled files so they are repeatable.',lang:'hcl',c:'resource "aws_s3_bucket" "reports" {\n  bucket = "acme-finance-reports"\n  tags = {\n    env   = "prod"\n    owner = "finance-platform"\n  }\n}\n\n# terraform plan  → preview\n# terraform apply → create',k:['Prefer managed services when possible','Same code for dev, test and prod','Tag resources to track cost']},
+{e:'🔭',t:'Observability',b:'You can\'t fix what you can\'t see. Combine logs (what happened), metrics (how much, how fast) and traces (where time went across services). Alert on user-facing symptoms, not every blip.',lang:'text',c:'Golden signals to monitor:\n  ⏱️ Latency     – how long requests take\n  📶 Traffic     – requests per second\n  ❌ Errors      – failure rate\n  🔋 Saturation  – how full resources are\n\nSLO example: 99% of API calls < 300 ms over 30 days',k:['Structured (JSON) logs','Define SLOs with the business','Correlate with trace IDs']},
+{e:'⚖️',t:'Trade-offs & decision records',b:'Architecture is the art of trade-offs: cost vs speed, consistency vs availability, build vs buy. Record each important choice in an Architecture Decision Record (ADR) so future teams know why.',lang:'markdown',c:'# ADR-007: Use PostgreSQL for the billing service\n\nStatus: Accepted\nContext: Need strong consistency and complex reporting.\nDecision: Managed PostgreSQL with read replicas.\nConsequences:\n  + ACID transactions, mature tooling\n  - Vertical write limits; revisit at 10x volume',k:['There is no "best", only "best for now"','Write down context and consequences','Revisit decisions as needs change']}
+],
+quiz:[
+{q:'Why keep application servers stateless?',o:['To save disk space','So any instance can serve any request and you can scale horizontally','To avoid using a database','It is required by HTML'],a:1,w:'Stateless instances can be added or removed freely behind a load balancer.'},
+{q:'What does making a queue consumer idempotent mean?',o:['It runs faster','Processing the same message twice has the same effect as once','It never fails','It uses less memory'],a:1,w:'Messages can be redelivered, so repeats must be safe.'},
+{q:'Which is NOT one of the observability "three pillars"?',o:['Logs','Metrics','Traces','Wireframes'],a:3,w:'Logs, metrics and traces are the three pillars.'},
+{q:'What is an ADR?',o:['A type of database','A record of an architecture decision and its reasons','A deployment tool','An API standard'],a:1,w:'ADRs capture context, decision and consequences.'},
+{q:'For a small team building a new product, a sensible default is often…',o:['50 microservices','A modular monolith','No database','Rewrite every year'],a:1,w:'A modular monolith is simpler and can be split later.'}
+]}
+];
+
+const KEY='fsq-v1';
+let S={done:{},passed:{},best:{},placement:-1,xp:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const $=s=>document.querySelector(s);
+const view=$('#view');
+
+const lvPct=i=>{const l=LV[i];const d=l.lessons.filter((_,j)=>S.done[l.id+'-'+j]).length;return Math.round((d+(S.passed[l.id]?2:0))/(l.lessons.length+2)*100)};
+const totalPct=()=>{let t=0,d=0;LV.forEach(l=>{t+=l.lessons.length+2;d+=l.lessons.filter((_,j)=>S.done[l.id+'-'+j]).length+(S.passed[l.id]?2:0)});return Math.round(d/t*100)};
+const curLevel=()=>{let c=-1;LV.forEach((l,i)=>{if(S.passed[l.id])c=i});return Math.max(c,S.placement)};
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+function header(){
+  const p=totalPct(),c=curLevel(),C=2*Math.PI*30;
+  const lvl=c<0?{name:'Beginner',emoji:'🌱',color:'#868e96'}:LV[c];
+  const next=LV[c+1];
+  document.documentElement.style.setProperty('--c',lvl.color);
+  $('#stat').innerHTML=`<svg class="ring" viewBox="0 0 74 74" aria-label="Overall progress ${p}%"><circle class="bg" cx="37" cy="37" r="30"/><circle class="fg" cx="37" cy="37" r="30" transform="rotate(-90 37 37)" stroke-dasharray="${C}" stroke-dashoffset="${C-C*p/100}"/><text x="37" y="43" text-anchor="middle">${p}%</text></svg>
+  <div><small>Current knowledge level</small><b>${lvl.emoji} ${lvl.name}</b><small>${next?'Next goal: '+next.emoji+' '+next.name:'🏆 Top level reached!'}</small><br><span class="xp">⭐ ${S.xp} XP</span></div>`;
+  $('#stations').innerHTML=LV.map((l,i)=>`<button class="st ${S.passed[l.id]?'done':''} ${i===Math.min(c+1,4)?'here':''}" style="--lc:${l.color}" data-act="level" data-i="${i}"><span class="dot" style="position:relative">${l.emoji}</span><span class="txt"><span class="nm">${l.name}</span><br><span class="pc">${lvPct(i)}% complete</span></span></button>`).join('');
+  const fill=$('#railFill'),lastDone=Math.max(c,-1);
+  const w=lastDone<0?0:lastDone/4*100;
+  requestAnimationFrame(()=>{fill.style.width=w+'%';fill.style.setProperty('--h',w+'%')});
+}
+
+function show(html,lc){view.style.setProperty('--lc',lc||'var(--c)');view.innerHTML=html;view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');header()}
+
+function home(){
+  const c=curLevel(),n=LV[Math.min(c+1,4)];
+  show(`<div class="hero" style="--lc:${n.color}"><div class="big">${c<0?'👋':'🔥'}</div><div style="flex:1 1 280px"><h2>${c<0?'Welcome, future developer!':'Keep going — you\'re doing great!'}</h2><p>${c<0?'Five levels take you from Student to Solution Architect. Not sure where to start? Take the 2-minute level check.':'Your next stop is '+n.emoji+' '+n.name+': '+n.tag.toLowerCase()+'.'}</p><div class="row"><button class="btn ghost" data-act="level" data-i="${LV.indexOf(n)}">${n.emoji} Continue ${n.name}</button><button class="btn ghost" data-act="place">🎯 Check my level</button></div></div></div>
+  <h3>🗺️ Your learning path</h3>
+  <div class="grid">${LV.map((l,i)=>`<button class="ls ${S.passed[l.id]?'ok':''}" style="--lc:${l.color}" data-act="level" data-i="${i}"><span class="em">${l.emoji}</span><span><b>Level ${i+1} · ${l.name}</b><small>${l.tag}</small><br><small>📚 ${l.lessons.length} lessons · 📝 quiz · ${lvPct(i)}%</small></span>${S.passed[l.id]?'<span class="tick">🏅</span>':''}</button>`).join('')}</div>
+  <div class="cards3"><div class="cta"><h4>📚 Learn</h4><p>Short lessons with real code you can copy and try.</p></div><div class="cta"><h4>📝 Prove it</h4><p>Score 4 of 5 in a level quiz to earn its badge.</p></div><div class="cta"><h4>📈 Grow</h4><p>Earn XP and watch your level and progress climb.</p></div></div>
+  <div class="row"><button class="btn ghost" data-act="reset">♻️ Reset progress</button></div>`);
+}
+
+function level(i){
+  const l=LV[i];
+  show(`<button class="crumb" data-act="home">← All levels</button>
+  <div class="hero"><div class="big">${l.emoji}</div><div style="flex:1 1 260px"><h2>Level ${i+1}: ${l.name}</h2><p>${l.tag}</p><div class="bar"><i style="width:${lvPct(i)}%"></i></div><p>${lvPct(i)}% complete ${S.passed[l.id]?'· 🏅 Badge earned':''}</p></div></div>
+  <h3>📚 Lessons</h3>
+  <div class="grid">${l.lessons.map((s,j)=>`<button class="ls ${S.done[l.id+'-'+j]?'ok':''}" data-act="lesson" data-i="${i}" data-j="${j}"><span class="em">${s.e}</span><span><b>${j+1}. ${esc(s.t)}</b><small>${esc(s.k[0])}</small></span><span class="tick">${S.done[l.id+'-'+j]?'✅':''}</span></button>`).join('')}</div>
+  <h3>📝 Level quiz</h3>
+  <div class="panel"><p style="margin-top:0">${l.quiz.length} questions · pass with 4 correct to earn the <b>${l.emoji} ${l.name}</b> badge (+50 XP). ${S.best[l.id]!=null?'Best score: <b>'+S.best[l.id]+'/'+l.quiz.length+'</b>':''}</p><button class="btn" data-act="quiz" data-i="${i}">${S.passed[l.id]?'🔄 Retake quiz':'🚀 Start quiz'}</button></div>`,l.color);
+  scrollTo({top:0,behavior:'smooth'});
+}
+
+function lesson(i,j){
+  const l=LV[i],s=l.lessons[j],id=l.id+'-'+j,last=j===l.lessons.length-1;
+  show(`<button class="crumb" data-act="level" data-i="${i}">← ${l.emoji} ${l.name}</button>
+  <article class="panel lesson"><div class="qhead"><span>Lesson ${j+1} of ${l.lessons.length}</span><span>${S.done[id]?'✅ Completed':'+10 XP'}</span></div>
+  <div class="qbar"><i style="width:${(j+1)/l.lessons.length*100}%"></i></div>
+  <div style="font-size:52px">${s.e}</div><h2>${esc(s.t)}</h2><p>${esc(s.b)}</p>
+  <div class="codebox"><div class="hd"><span>${s.lang}</span><button data-act="copy">📋 Copy</button></div><pre><code>${esc(s.c)}</code></pre></div>
+  <h3 style="margin-top:8px">💡 Key points</h3><ul class="tips">${s.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
+  <div class="row">${j>0?`<button class="btn ghost" data-act="lesson" data-i="${i}" data-j="${j-1}">← Previous</button>`:''}
+  <button class="btn" data-act="complete" data-i="${i}" data-j="${j}">${S.done[id]?(last?'📝 Go to quiz':'Next lesson →'):'✅ Mark complete'+(last?' & take quiz':' & next')}</button></div></article>`,l.color);
+  scrollTo({top:0,behavior:'smooth'});
+}
+
+let Q=null;
+function startQuiz(qs,mode,i){Q={qs,mode,i,n:0,score:0,per:{}};ask()}
+function ask(){
+  const q=Q.qs[Q.n],lc=Q.mode==='place'?LV[q.lv].color:LV[Q.i].color;
+  const title=Q.mode==='place'?'🎯 Level check':LV[Q.i].emoji+' '+LV[Q.i].name+' quiz';
+  show(`<button class="crumb" data-act="${Q.mode==='place'?'home':'level'}" data-i="${Q.i}">← Exit quiz</button>
+  <div class="panel"><div class="qhead"><span>${title}</span><span>Question ${Q.n+1}/${Q.qs.length} · Score ${Q.score}</span></div>
+  <div class="qbar"><i style="width:${Q.n/Q.qs.length*100}%"></i></div>
+  ${Q.mode==='place'?`<p style="margin:0 0 8px;color:var(--mute)">${LV[q.lv].emoji} ${LV[q.lv].name} level question</p>`:''}
+  <p class="qq">${esc(q.q)}</p><div class="opts">${q.o.map((o,k)=>`<button class="opt" data-act="ans" data-k="${k}">${String.fromCharCode(65+k)}. ${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`,lc);
+}
+function answer(k){
+  const q=Q.qs[Q.n],ok=k===q.a,btns=view.querySelectorAll('.opt');
+  btns.forEach((b,x)=>{b.disabled=true;if(x===q.a)b.classList.add('right');else if(x===k)b.classList.add('wrong')});
+  if(ok){Q.score++;if(Q.mode==='place')Q.per[q.lv]=(Q.per[q.lv]||0)+1}
+  $('#fb').innerHTML=`<div class="why">${ok?'🎉 <b>Correct!</b>':'🤔 <b>Not quite.</b>'} ${esc(q.w)}</div><div class="row"><button class="btn" data-act="next">${Q.n+1<Q.qs.length?'Next question →':'See results 🏁'}</button></div>`;
+  $('#fb button').focus();
+}
+function finish(){
+  if(Q.mode==='place'){
+    let lvl=-1;for(let i=0;i<LV.length;i++){if((Q.per[i]||0)>=2)lvl=i;else break}
+    S.placement=lvl;save();
+    const L2=lvl<0?{name:'Beginner',emoji:'🌱'}:LV[lvl],start=LV[Math.min(lvl+1,4)];
+    if(lvl>=0)confetti();
+    show(`<div class="panel result"><div class="big">${L2.emoji}</div><h2>Your level: ${L2.name}</h2><p>You scored ${Q.score}/${Q.qs.length}. ${LV.map((l,i)=>l.emoji+' '+(Q.per[i]||0)+'/2').join(' · ')}</p><p>We suggest starting at <b>${start.emoji} ${start.name}</b>.</p><div class="row" style="justify-content:center"><button class="btn" style="--lc:${start.color}" data-act="level" data-i="${LV.indexOf(start)}">Start ${start.name} →</button><button class="btn ghost" data-act="home">🏠 Home</button></div></div>`,start.color);
+    return;
+  }
+  const l=LV[Q.i],pass=Q.score>=4,first=pass&&!S.passed[l.id];
+  S.best[l.id]=Math.max(S.best[l.id]||0,Q.score);
+  if(first){S.passed[l.id]=1;S.xp+=50}
+  save();if(pass)confetti();
+  const nx=LV[Q.i+1];
+  show(`<div class="panel result"><div class="big">${pass?'🏅':'💪'}</div><h2>${pass?'Badge earned: '+l.name+'!':'Almost there!'}</h2><p>You scored <b>${Q.score}/${l.quiz.length}</b>. ${pass?(first?'+50 XP ⭐':'Great refresher!'):'You need 4 correct — review the lessons and try again.'}</p>
+  <div class="row" style="justify-content:center">${pass&&nx?`<button class="btn" style="--lc:${nx.color}" data-act="level" data-i="${Q.i+1}">Next: ${nx.emoji} ${nx.name} →</button>`:''}${pass&&!nx?'<p><b>🏆 You completed the whole quest — Solution Architect!</b></p>':''}
+  <button class="btn ghost" data-act="quiz" data-i="${Q.i}">🔄 Retry</button><button class="btn ghost" data-act="level" data-i="${Q.i}">📚 Lessons</button></div></div>`,l.color);
+}
+
+let resetArm=false;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j;
+  if(a!=='reset'&&resetArm){resetArm=false}
+  if(a==='home')home();
+  else if(a==='level')level(i);
+  else if(a==='lesson')lesson(i,j);
+  else if(a==='complete'){
+    const l=LV[i],id=l.id+'-'+j;
+    if(!S.done[id]){S.done[id]=1;S.xp+=10;save();toast('✅ Lesson complete! +10 XP')}
+    if(j<l.lessons.length-1)lesson(i,j+1);else{startQuiz(l.quiz,'level',i)}
+  }
+  else if(a==='quiz')startQuiz(LV[i].quiz,'level',i);
+  else if(a==='place'){const qs=[];LV.forEach((l,x)=>l.quiz.slice(0,2).forEach(q=>qs.push(Object.assign({lv:x},q))));startQuiz(qs,'place',0)}
+  else if(a==='ans')answer(+b.dataset.k);
+  else if(a==='next'){Q.n++;Q.n<Q.qs.length?ask():finish()}
+  else if(a==='copy'){const t=b.closest('.codebox').querySelector('code').textContent;try{navigator.clipboard.writeText(t).then(()=>toast('📋 Code copied!'),()=>toast('Select the code to copy it'))}catch(err){toast('Select the code to copy it')}}
+  else if(a==='reset'){if(!resetArm){resetArm=true;b.textContent='⚠️ Tap again to confirm reset';return}S={done:{},passed:{},best:{},placement:-1,xp:0};save();resetArm=false;toast('♻️ Progress reset');home()}
+});
+document.addEventListener('keydown',e=>{if(!Q||!view.querySelector('.opt:not(:disabled)'))return;const k='abcd'.indexOf(e.key.toLowerCase());if(k>=0&&k<Q.qs[Q.n].o.length)answer(k)});
+
+const fx=$('#fx'),ctx=fx.getContext('2d');
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  fx.width=innerWidth;fx.height=innerHeight;
+  const cols=['#2f9e44','#1971c2','#e8590c','#c2255c','#5f3dc4','#ffd43b'];
+  const ps=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*0.35,vx:(Math.random()-.5)*14,vy:Math.random()*-14-4,r:Math.random()*6+4,c:cols[Math.floor(Math.random()*6)],a:Math.random()*6}));
+  let f=0;
+  (function tick(){ctx.clearRect(0,0,fx.width,fx.height);ps.forEach(p=>{p.vy+=.4;p.x+=p.vx;p.y+=p.vy;p.a+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore()});if(++f<150)requestAnimationFrame(tick);else ctx.clearRect(0,0,fx.width,fx.height)})();
+}
+
+home();
+window.fsqBack=()=>{if(view.querySelector('.crumb')){view.querySelector('.crumb').click();return true}return false};
+}
+</script>
+</body>
+</html>
